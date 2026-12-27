@@ -41,7 +41,7 @@ public struct Spring(float v, float speed = 9, float damping = .86f)
 
 public static class Tone
 {
-    // Blue light on blue glass. Ink is the accent lightened until small words in it stay readable.
-    public static readonly Vector4 Ice = new(.96f, .985f, 1, 1), Mist = new(.80f, .92f, 1, .88f), Faint = new(.68f, .86f, 1, .80f), Cyan = new(.14f, .58f, 1, 1), Ink = new(.46f, .82f, 1, 1), Crimson = new(1, .20f, .20f, 1), Amber = new(1, .78f, .36f, 1), Good = new(.46f, .96f, .80f, 1), Black = new(.010f, .050f, .125f, 1);
+    // Electric azure light on deep indigo glass; violet lives only at the edges. Ink is the accent lightened until small words in it stay readable.
+    public static readonly Vector4 Ice = new(.96f, .985f, 1, 1), Mist = new(.82f, .90f, 1, .88f), Faint = new(.66f, .84f, 1, .80f), Cyan = new(.10f, .78f, 1, 1), Ink = new(.50f, .78f, 1, 1), Crimson = new(1, .20f, .20f, 1), Amber = new(1, .78f, .36f, 1), Good = new(.42f, .96f, .78f, 1), Black = new(.008f, .030f, .095f, 1);
     public static Vector4 Al(this Vector4 c, float a) => c with { W = c.W * a };
 }

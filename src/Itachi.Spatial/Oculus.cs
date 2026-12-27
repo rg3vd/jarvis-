@@ -54,8 +54,8 @@ public sealed class Oculus(Engine e)
         float gx = _look.V * .36f + sway * .5f, gy = _lookY.V * .30f; var pose = Matrix4x4.CreateScale(s) * Matrix4x4.CreateRotationY(-gx * .85f + knock * .05f) * Matrix4x4.CreateRotationX(gy * .85f + knock * .035f) * Matrix4x4.CreateTranslation(X.V + knock * 1.2f * s * 2, Y.V, knock * 14 * s);
         e.Layer(); float lit = _ign.V, presence = boot ? Mo.Sat(t / .35f) : 1;
         // Something for light to sit against when the desktop behind is white.
-        e.Quad(Fx.Disc, X.V - r * 2.1f, Y.V - r * 2.1f, r * 4.2f, r * 4.2f, Vector4.Lerp(Hud ? new(.006f, .070f, .190f, 1) : Tone.Black, new(.22f, .008f, .020f, 1), flood).Al((small ? .85f : .96f) * presence), new(r * 2.05f, 1, 0, 0), new(r * 4.2f, 0, 0, 0));
-        e.Quad(Fx.Glow, X.V - r * 2.6f, Y.V - r * 2.6f, r * 5.2f, r * 5.2f, tone.Al(.16f * lit * presence + .22f * flood));
+        e.Quad(Fx.Disc, X.V - r * 2.1f, Y.V - r * 2.1f, r * 4.2f, r * 4.2f, Vector4.Lerp(Hud ? new(.008f, .048f, .175f, 1) : Tone.Black, new(.22f, .008f, .020f, 1), flood).Al((small ? .85f : .96f) * presence), new(r * 2.05f, 1, 0, 0), new(r * 4.2f, 0, 0, 0));
+        e.Quad(Fx.Glow, X.V - r * 2.6f, Y.V - r * 2.6f, r * 5.2f, r * 5.2f, tone.Al(.22f * lit * presence + .26f * flood));
         if (flash > .004f) e.Quad(Fx.Glow, X.V - r * 4.2f, Y.V - r * 4.2f, r * 8.4f, r * 8.4f, tone.Al(flash * .55f));
 
         void Ring(float rad, float w, float start, float sweepT, Vector4 c, float glow, float z, Matrix4x4 m, float tail = 0, float ticks = 0) { if (c.W < .003f) return; float q = (rad + w + 12) * 2; e.Put(Fx.Arc, e.Shape("unit", () => [new(new(-.5f, -.5f, 0), -Vector3.UnitZ, new(0, 0)), new(new(.5f, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(-.5f, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(-.5f, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(.5f, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(.5f, .5f, 0), -Vector3.UnitZ, new(1, 1))]), Matrix4x4.CreateScale(q, q, 1) * Matrix4x4.CreateTranslation(0, 0, z) * m * pose, c, new(rad, w, start, sweepT), new(q, glow, tail, 0), new(ticks, 0, 0, 0)); }
@@ -94,7 +94,7 @@ public sealed class Oculus(Engine e)
         // Outside: one full hairline, a scale on part of it, and two lights that travel only while something is happening.
         if (gb > 0)
         {
-            var m = Matrix4x4.CreateRotationX((1 - gb) * 2) * Matrix4x4.CreateTranslation(0, 0, (1 - gb) * 500); float o = open * 12; Ring(101 + o, thin * .8f, 0, 1, tone.Al(.50f * gb), 0, 2, m); Ring(105.5f + o, 4.5f, .06f + drift, .30f, pale.Al(.65f * gb), 0, 2, m, 0, 120); Ring(105.5f + o, 3, .62f + drift, .045f, pale.Al(.95f * gb), .35f, 2, m); Ring(105.5f + o, 3, .68f + drift, .015f, pale.Al(.95f * gb), .35f, 2, m);
+            var m = Matrix4x4.CreateRotationX((1 - gb) * 2) * Matrix4x4.CreateTranslation(0, 0, (1 - gb) * 500); float o = open * 12; Ring(101 + o, thin * .8f, 0, 1, tone.Al(.50f * gb), 0, 2, m); Ring(105.5f + o, 4.5f, .06f + drift, .30f, pale.Al(.65f * gb), 0, 2, m, 0, 120); Ring(105.5f + o, 3, .62f + drift, .045f, pale.Al(.95f * gb), .35f, 2, m); Ring(105.5f + o, 3, .68f + drift, .015f, pale.Al(.95f * gb), .35f, 2, m); Ring(109.5f + o, 1.6f, .20f + drift, .18f, Vector4.Lerp(new(.62f, .42f, 1f, 1f), Tone.Crimson, flood).Al(.55f * gb), .5f, 2, m);
         }
         if (_work.V > .01f) { Ring(101 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(101 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
         if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(112 + 130 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }

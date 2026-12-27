@@ -14,10 +14,11 @@ ITACHI has no window. It lives on one thin line at the top of the screen. Everyt
 
 | Name | Value | Meaning |
 |---|---|---|
-| Ground | `#0D0F11` | the dark behind text |
+| Ground | `#070A13` | the dark behind text |
 | Ice | `#F1F6F9` | what matters most |
-| Mist | `#A9B0B5` | supporting text |
-| Signal | `#80DBED` | now, or live |
+| Mist | `#A8B8C8` | supporting text |
+| Signal | `#6FE3FF` | now, or live |
+| Ion | `#8B7BFF` | the violet edge of the glass and the eye's core ring |
 | Amber | `#F5B85C` | needs your attention |
 | Green | used for one thing | a result that was checked |
 

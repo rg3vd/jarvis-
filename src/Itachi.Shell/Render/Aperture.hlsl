@@ -2,7 +2,7 @@
 // "closed", "open" and "deep" is a real intermediate shape rather than a cross-fade.
 cbuffer K : register(b0) { float res, time, aper, deep; float4 segA; float segB, lit, level, fade; float pulse, spin, work, pad; };
 static const float TAU = 6.2831853, N = 9;
-static const float3 ICE = float3(.945, .965, .975), CYAN = float3(.50, .86, .93), GRAPH = float3(.050, .060, .070);
+static const float3 ICE = float3(.945, .965, .975), CYAN = float3(.44, .89, 1), GRAPH = float3(.050, .060, .070);
 
 float4 vs(uint i : SV_VertexID) : SV_Position { return float4(i == 1 ? 3 : -1, i == 2 ? -3 : 1, 0, 1); }
 float2 dir(float a) { return float2(cos(a), sin(a)); }

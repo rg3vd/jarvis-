@@ -14,10 +14,10 @@ public static class Ink
     public static readonly Color4 Ice = new(.945f, .965f, .975f, 1);
     public static readonly Color4 Mist = new(.945f, .965f, .975f, .68f);
     public static readonly Color4 Faint = new(.945f, .965f, .975f, .42f);
-    public static readonly Color4 Signal = new(.50f, .86f, .93f, 1);   // the present moment, listening
+    public static readonly Color4 Signal = new(.44f, .89f, 1, 1);     // the present moment, listening
     public static readonly Color4 Amber = new(.96f, .72f, .36f, 1);    // needs you
-    public static readonly Color4 Good = new(.55f, .84f, .66f, 1);     // done
-    public static readonly Windows.UI.Color Graphite = Windows.UI.Color.FromArgb(255, 11, 13, 15);
+    public static readonly Color4 Good = new(.45f, .95f, .78f, 1);     // done
+    public static readonly Windows.UI.Color Graphite = Windows.UI.Color.FromArgb(255, 7, 10, 19);
     public static Color4 Tone(string t) => t switch { "warn" => Amber, "good" => Good, "quiet" => Mist, _ => Ice };
     public static Color4 Fade(Color4 c, float a) => new(c.R, c.G, c.B, c.A * a);
     public static Windows.UI.Color Ui(Color4 c) => Windows.UI.Color.FromArgb((byte)(c.A * 255), (byte)(c.R * 255), (byte)(c.G * 255), (byte)(c.B * 255));

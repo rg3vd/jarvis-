@@ -22,7 +22,7 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
     public override string Id => "cockpit"; public float B, Cx; public bool Online, Mic; public string VoiceState = "Голос вимкнено"; public Readings R = new(); public Spring In = new(0, 7, 1);
     public override void Build() { } protected override void Paint() { }
     static Vector2 V(float x, float y) => new(x, y);
-    void Plate(string key, Vector2[] p, float z = 0) { if (In.V > .02f) E.Put(Fx.Metal, E.Shape("hud." + key, () => Forge.Plate(p, 16, 2.6f)), Matrix4x4.CreateTranslation(0, 0, z), Vector4.Lerp(new(.030f, .072f, .135f, 1), new(.110f, .020f, .030f, 1), E.Crimson).Al(In.V), new(1, .62f, 0, 0)); }
+    void Plate(string key, Vector2[] p, float z = 0) { if (In.V > .02f) E.Put(Fx.Metal, E.Shape("hud." + key, () => Forge.Plate(p, 16, 2.6f)), Matrix4x4.CreateTranslation(0, 0, z), Vector4.Lerp(new(.032f, .058f, .145f, 1), new(.110f, .020f, .030f, 1), E.Crimson).Al(In.V), new(1, .62f, 0, 0)); }
     /// <summary>Both sides of the screen are the same part, mirrored.</summary>
     static Vector2[] Mirror(Vector2[] p, float w) => [.. p.Reverse().Select(q => new Vector2(w - q.X, q.Y))];
 
@@ -81,7 +81,7 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
     {
         if (In.V < .01f) return; float q = Mo.Out(In.V), s = Size(r); var c = Edge(Accent); var pale = Edge(Ink); E.Layer(); E.Alpha = In.V; var lean = Matrix4x4.CreateRotationY(-gx * .55f) * Matrix4x4.CreateRotationX(gy * .55f);
         void At(float z, float spin = 0) => E.World = Matrix4x4.CreateRotationZ(spin) * Matrix4x4.CreateScale(s * (1 + (1 - q) * .5f)) * Matrix4x4.CreateTranslation(0, 0, z * s) * lean * Matrix4x4.CreateTranslation(x, y, 0); var n = DateTime.Now; float min = (n.Minute + n.Second / 60f) / 60, hr = (n.Hour % 12 + min) / 12;
-        At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.004f, .085f, .230f, 1), new(.150f, .006f, .016f, 1), E.Crimson).Al((Dim ? .16f : .46f) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
+        At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.010f, .052f, .205f, 1), new(.150f, .006f, .016f, 1), E.Crimson).Al((Dim ? .16f : .46f) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
         Arc(0, 0, 238, 1.2f, 0, 1, c.Al(.75f), .1f); Arc(0, 0, 231, 9, 0, 1, c.Al(.55f), 0, ticks: 144); Arc(0, 0, 231, 11, 0, 1, pale.Al(.95f), 0, ticks: 12);
         At(45); Arc(0, 0, 206, 1.1f, 0, 1, c.Al(.45f)); Arc(0, 0, 206, 3.2f, 0, min, pale.Al(.85f), .15f); Arc(0, 0, 198, 5, 0, 1, c.Al(.50f), 0, ticks: 60);
         At(45, hr * MathF.Tau); Line(0, -222, 0, -246, 4, Edge(Tone.Ice), .5f); At(45, min * MathF.Tau); Line(0, -196, 0, -212, 3, Edge(Tone.Ice), .5f);
@@ -106,7 +106,7 @@ public sealed class Dock(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
         for (int i = 0; i < Items.Length; i++)
         {
             var (id, icon, name) = Items[i]; if (id == "deep" && E.Original) name = "Глибокий фокус"; float x = 16 + i * cw, cx = x + cw / 2, d = -.2f + i * .05f, s = Show(d, .35f); Touches.Add(new(id, x, 4, cw, H - 8)); var lit = on(id); var hot = i == over; float up = hot ? Mo.Out(_hot) : 0, z = -8 - 26 * up; if (s <= 0) continue;
-            E.Quad(Fx.Disc, cx - 23, 14, 46, 46, Vector4.Lerp(new(.010f, .080f, .190f, 1), new(.180f, .014f, .030f, 1), E.Crimson).Al(.9f * s), new(21, 0, 0, 0), new(46, 0, 0, 0), z: z); Arc(cx, 37, 21, lit || hot ? 2.2f : 1.2f, 0, Mo.Out(s), (lit ? Ink : Accent).Al(lit || hot ? s : .6f * s), .08f + .25f * up, z: z); if (lit) Line(cx - 13, 85, cx + 13, 85, 2.4f, Ink.Al(s), .4f, z: -5); if (hot) Arc(cx, 37, 25.5f, 3, _hot * .25f, .6f, Ink.Al(up), .3f, z: z);
+            E.Quad(Fx.Disc, cx - 23, 14, 46, 46, Vector4.Lerp(new(.014f, .050f, .172f, 1), new(.180f, .014f, .030f, 1), E.Crimson).Al(.9f * s), new(21, 0, 0, 0), new(46, 0, 0, 0), z: z); Arc(cx, 37, 21, lit || hot ? 2.2f : 1.2f, 0, Mo.Out(s), (lit ? Ink : Accent).Al(lit || hot ? s : .6f * s), .08f + .25f * up, z: z); if (lit) Line(cx - 13, 85, cx + 13, 85, 2.4f, Ink.Al(s), .4f, z: -5); if (hot) Arc(cx, 37, 25.5f, 3, _hot * .25f, .6f, Ink.Al(up), .3f, z: z);
             Text(icon, Role.Icon, 20, cx - 30, 27, 60, lit || hot ? Tone.Ice : Ink, d, 1, z - 3, center: true, hot: 0); Text(name, Role.Label, 13.5f, cx - 50, 63, 100, lit || hot ? Tone.Ice : Tone.Mist, d + .05f, 1, -4, center: true, hot: 0);
         }
     }

@@ -32,7 +32,7 @@ public sealed unsafe class Engine : IDisposable
     readonly Mesh _quad; readonly Dictionary<string, Mesh> _mesh = []; Fx _last = (Fx)(-1);
     /// <summary>ITACHI's own eye, in gold, in place of the Sharingan in red.</summary>
     public bool Original;
-    public float Time, Crimson, Sweep = 9, Bloom = .85f; public readonly float[] Levels = new float[96]; public Matrix4x4 World = Matrix4x4.Identity; public float Alpha = 1;
+    public float Time, Crimson, Sweep = 9, Bloom = 1f; public readonly float[] Levels = new float[96]; public Matrix4x4 World = Matrix4x4.Identity; public float Alpha = 1;
 
     public Engine(int w, int h)
     {

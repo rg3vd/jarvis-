@@ -11,7 +11,7 @@ namespace Itachi.Control;
 /// <summary>The few pieces this window is made of: words, hairlines and one accent. No boxes, no icons, no panels.</summary>
 static class Kit
 {
-    public static readonly Brush Ground = B(0x0D, 0x0F, 0x11), Ice = B(0xF1, 0xF6, 0xF9), Mist = B(0xA9, 0xB0, 0xB5), Faint = B(0x80, 0x88, 0x8E), Line = B(0x23, 0x28, 0x2C), Signal = B(0x80, 0xDB, 0xED), Amber = B(0xF5, 0xB8, 0x5C), Good = B(0x8C, 0xD6, 0xA8);
+    public static readonly Brush Ground = B(0x07, 0x0A, 0x13), Ice = B(0xF1, 0xF6, 0xF9), Mist = B(0xA8, 0xB8, 0xC8), Faint = B(0x7C, 0x8D, 0xA0), Line = B(0x22, 0x30, 0x4A), Signal = B(0x6F, 0xE3, 0xFF), Amber = B(0xF5, 0xB8, 0x5C), Good = B(0x7F, 0xE8, 0xC0);
     public static readonly FontFamily Anek = new(new Uri("pack://application:,,,/"), "./#Anek Devanagari, ./#Anek, Segoe UI, Nirmala UI");
     static Brush B(byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromRgb(r, g, b)); x.Freeze(); return x; }
 
@@ -22,19 +22,19 @@ static class Kit
     static readonly ControlTemplate Bare = (ControlTemplate)XamlReader.Parse("""
         <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ButtonBase">
           <Border x:Name="b" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="Transparent" Padding="2,3"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
-          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#80DBED"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#80DBED"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#6FE3FF"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#6FE3FF"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
         </ControlTemplate>
         """);
     static readonly ControlTemplate Under = (ControlTemplate)XamlReader.Parse("""
         <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Control">
-          <Border x:Name="b" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="#4B5359"><ScrollViewer x:Name="PART_ContentHost" Margin="0,4"/></Border>
-          <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#80DBED"/></Trigger></ControlTemplate.Triggers>
+          <Border x:Name="b" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="#33415C"><ScrollViewer x:Name="PART_ContentHost" Margin="0,4"/></Border>
+          <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#6FE3FF"/></Trigger></ControlTemplate.Triggers>
         </ControlTemplate>
         """);
 
     public static readonly Style Thin = (Style)XamlReader.Parse("""
         <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollBar">
-          <Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border x:Name="t" Width="3" CornerRadius="1.5" Background="#3A4147"/><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#80DBED"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
+          <Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border x:Name="t" Width="3" CornerRadius="1.5" Background="#2E3A55"/><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#6FE3FF"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
         </Style>
         """);
 
