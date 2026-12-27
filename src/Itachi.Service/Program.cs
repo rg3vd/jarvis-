@@ -85,6 +85,7 @@ public sealed class Host : IDisposable
     {
         started = k.Started, memoryMb = Environment.WorkingSet / 1048576, autonomy = k.Guardian.Mode, halted = k.Guardian.Halted, quiet = k.Attention.Mode(k.Presence).Mode, presence = k.Presence, localModel = new { k.Local.Available, k.Local.Running, k.Local.Suspended, loadMs = k.Local.LoadMs }, voice = k.Voice?.Status(),
         connectors = k.Db.Query<object>("SELECT * FROM connectors ORDER BY id", null, r => new { id = r.Str("id"), state = r.Str("state"), detail = r.StrN("detail"), synced = r.TimeN("synced") }), historyIntact = k.Guardian.VerifyLedger() == null, pending = k.Guardian.Pending(), keys = _keys?.Ready, systemMap = k.SystemMap(), overnightPending = k.Overnight.Pending().Count,
+        stream = k.Settings.Flag("stream.mode"), screenMemory = k.Screen.On, activeRoutines = k.Routines.Active().Count,
     };
 
     Task<object?> Hello(JsonElement a)
@@ -115,8 +116,9 @@ public sealed class Host : IDisposable
 
     public async Task Run(CancellationToken outside = default)
     {
-        using var all = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, outside); k.Pipe.Start(); if (Environment.GetEnvironmentVariable("ITACHI_NO_KEYS") == null) _keys = new Hotkeys((0x23, () => Emergency("Ctrl+Alt+End"))); Log.Info($"core ready, pid {Environment.ProcessId}, keys {_keys?.Ready}");
+        using var all = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, outside); k.Pipe.Start(); if (Environment.GetEnvironmentVariable("ITACHI_NO_KEYS") == null) _keys = new Hotkeys((0x23, () => Emergency("Ctrl+Alt+End")), (0x53, Stream)); Log.Info($"core ready, pid {Environment.ProcessId}, keys {_keys?.Ready}");
         _ = Every(TimeSpan.FromSeconds(4), Watch, all.Token); _ = Every(TimeSpan.FromSeconds(45), Think, all.Token); _ = Every(TimeSpan.FromHours(6), Care, all.Token); _ = Every(TimeSpan.FromSeconds(1), k.Reminders.Due, all.Token);
+        _ = Every(TimeSpan.FromSeconds(20), () => k.Routines.Due(), all.Token); _ = Every(TimeSpan.FromSeconds(45), () => k.Screen.Tick(all.Token), all.Token); _ = Every(TimeSpan.FromMinutes(30), () => k.Routines.PriceTick(), all.Token);
         _ = Every(TimeSpan.FromMinutes(5), () => OvernightRunner.RunDueAsync(k, all.Token), all.Token);
         _ = Every(TimeSpan.FromSeconds(60), () => k.Guardian.Halted || k.Attention.Mode(k.Presence).Mode is Quiet.Gaming or Quiet.Recording ? Task.CompletedTask : k.Connectors!.SyncAll(false, all.Token), all.Token);
         using var r = outside.Register(() => _quit.TrySetResult()); await _quit.Task; _stop.Cancel(); Log.Info("core stopped");
@@ -133,7 +135,17 @@ public sealed class Host : IDisposable
         var heavy = mode is Quiet.Gaming or Quiet.Recording ? k.Attention.Mode(p).Why ?? "you asked for quiet" : p.RenderingNow && k.Settings.Flag("yield.render") ? "a render is running" : null;
         if (heavy != k.Local.Suspended) { k.Local.Suspend(heavy); k.Events.Publish("model.yielded", new { on = heavy != null, why = heavy }); }
         var hide = mode is Quiet.Recording or Quiet.Privacy; if (hide != _hidden) { _hidden = hide; k.Pipe.Broadcast("hide", new { on = hide }); }
+        _ = k.Routines.WindowTick(p); // window triggers watch the same presence the rest of ITACHI sees
         k.Local.Trim(TimeSpan.FromMinutes(Profile.Release(k.Settings))); return Task.CompletedTask;
+    }
+
+    /// <summary>Stream mode: one key turns the personal HUD, memory of the room and every unprompted word off, and turns them all back on. Nothing is recorded while it holds.</summary>
+    public void Stream()
+    {
+        var on = !k.Settings.Flag("stream.mode"); k.Settings.Set("stream.mode", on ? "true" : "false", Origin.Owner);
+        k.Events.Publish("stream.mode", new { on }, Origin.Owner, "hotkey");
+        k.Pipe.Broadcast("hide", new { on }); k.Pipe.Broadcast("sound", new { name = on ? "dismiss" : "reveal" });
+        Log.Info("stream mode " + (on ? "on" : "off"));
     }
 
     /// <summary>Once in a while: is anything going wrong, is it time for something, is the owner drifting?</summary>
@@ -166,7 +178,7 @@ public sealed class Host : IDisposable
     Task Care()
     {
         var dir = Paths.In("backups"); Directory.CreateDirectory(dir); var f = Path.Combine(dir, $"itachi-{k.Clock.Now.LocalDateTime:yyyy-MM-dd}.db"); if (!File.Exists(f)) k.Db.BackupTo(f);
-        foreach (var old in new DirectoryInfo(dir).GetFiles("itachi-*.db").OrderByDescending(x => x.Name).Skip(7)) old.Delete(); k.Events.Prune(TimeSpan.FromDays(14), TimeSpan.FromDays(90)); return Task.CompletedTask;
+        foreach (var old in new DirectoryInfo(dir).GetFiles("itachi-*.db").OrderByDescending(x => x.Name).Skip(7)) old.Delete(); k.Events.Prune(TimeSpan.FromDays(14), TimeSpan.FromDays(90)); k.Screen.Prune(); k.Alerts.Prune(TimeSpan.FromDays(2)); return Task.CompletedTask;
     }
 
     public void Dispose() { _stop.Cancel(); _keys?.Dispose(); (k.Voice as IDisposable)?.Dispose(); k.Dispose(); }
