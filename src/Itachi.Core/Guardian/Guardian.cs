@@ -18,10 +18,10 @@ public static class Capabilities
 {
     public static readonly Dictionary<string, Capability> All = new Capability[]
     {
-        new("memory.read", Risk.Read, "шукати щось у пам'яті"), new("task.read", Risk.Read, "читати ваші завдання"), new("screen.read", Risk.Read, "читати активне вікно"),
+        new("memory.read", Risk.Read, "шукати щось у пам'яті"), new("task.read", Risk.Read, "читати ваші завдання"), new("screen.read", Risk.Read, "читати активне вікно"), new("screen.recall", Risk.Read, "шукати в локальній пам'яті екрана"),
         new("web.read", Risk.Read, "читати публічні сторінки"), new("mail.read", Risk.Read, "читати дозволену пошту"), new("calendar.read", Risk.Read, "читати ваш календар"),
         new("drive.read", Risk.Read, "шукати файли на Диску"), new("youtube.read", Risk.Read, "читати статистику каналу"), new("files.read", Risk.Read, "шукати файли"),
-        new("memory.write", Risk.Reversible, "запам'ятати щось"), new("task.write", Risk.Reversible, "упорядковувати завдання"), new("deal.write", Risk.Reversible, "оновлювати записи спонсорств"), new("money.record", Risk.Reversible, "записувати поповнення скарбнички та місії"),
+        new("memory.write", Risk.Reversible, "запам'ятати щось"), new("task.write", Risk.Reversible, "упорядковувати завдання"), new("deal.write", Risk.Reversible, "оновлювати записи спонсорств"), new("money.record", Risk.Reversible, "записувати поповнення скарбнички та місії"), new("phone.notify", Risk.Reversible, "надіслати нотатку чи сповіщення на ваш телефон"),
         new("overlay.show", Risk.Reversible, "показувати щось на екрані"), new("speak", Risk.Reversible, "говорити"),
         new("app.launch", Risk.Reversible, "відкрити програму", Scoped: "app"), new("url.open", Risk.Reversible, "відкрити сторінку", Scoped: "host"), new("window.manage", Risk.Reversible, "перемістити або згорнути вікно", Scoped: "app"),
         new("media.pause", Risk.Reversible, "поставити відтворення на паузу", Scoped: "app"), new("volume.set", Risk.Reversible, "змінити гучність"), new("file.open", Risk.Reversible, "відкрити файл або папку"), new("screen.save", Risk.Reversible, "зберегти скріншот"), new("power.lock", Risk.Reversible, "заблокувати ПК"), new("draft.write", Risk.Reversible, "підготувати чернетку"), new("media.process", Risk.Reversible, "зробити відредаговану копію відео"),
@@ -124,10 +124,10 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
 
     public static string? CategoryOf(string capability) => capability switch
     {
-        "web.read" or "memory.read" or "task.read" or "screen.read" or "calendar.read" or "drive.read" or "youtube.read" or "files.read" => "search",
+        "web.read" or "memory.read" or "task.read" or "screen.read" or "screen.recall" or "calendar.read" or "drive.read" or "youtube.read" or "files.read" => "search",
         "task.write" or "memory.write" or "deal.write" or "money.record" or "file.open" or "overlay.show" or "app.launch" or "url.open" or "window.manage" or "media.pause" or "volume.set" or "screen.save" or "view.scroll" or "power.lock" or "files.write" => "organize",
         "input.act" or "window.close" or "tab.close" => "control",
-        "draft.write" or "mail.send" or "video.publish" or "deal.accept" => "message",
+        "draft.write" or "phone.notify" or "mail.send" or "video.publish" or "deal.accept" => "message",
         "files.delete" => "delete",
         "money.spend" => "spend",
         _ => null,

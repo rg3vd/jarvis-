@@ -173,5 +173,13 @@ static class Schema
         """
         CREATE TABLE overnight_jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, result TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
         """,
+        """
+        CREATE TABLE routines(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, trigger TEXT NOT NULL, steps TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1, runs INTEGER NOT NULL DEFAULT 0, failures INTEGER NOT NULL DEFAULT 0, last_run INTEGER, last_alert INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE TABLE screen_memory(at INTEGER NOT NULL, app TEXT NOT NULL, title TEXT, text TEXT NOT NULL);
+        CREATE INDEX ix_screen_memory_at ON screen_memory(at);
+        CREATE VIRTUAL TABLE screen_memory_fts USING fts5(app, title, text, tokenize='unicode61 remove_diacritics 0');
+        CREATE TABLE phone_alerts(id TEXT PRIMARY KEY, what TEXT NOT NULL, why TEXT, kind TEXT NOT NULL, created INTEGER NOT NULL);
+        """,
     ];
 }

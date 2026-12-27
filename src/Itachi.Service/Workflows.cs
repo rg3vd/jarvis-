@@ -14,7 +14,7 @@ public sealed record Workflow(string Name, string[] Steps, int Runs, int Failure
 public sealed partial class Workflows(Kernel k)
 {
     /// <summary>Steps that make sense unattended. Blind typing and clicking, approvals, and anything that changes settings are left out on purpose.</summary>
-    static readonly HashSet<string> Usable = ["app.open", "url.open", "workspace", "media.pause", "quiet.on", "quiet.off", "agenda", "next.video", "blocking", "issues", "replies", "deals", "payments", "remaining", "search", "find.recording", "silence", "subtitles", "sync", "task.add", "task.start", "task.done", "break", "status", "profile", "volume", "media.skip", "youtube", "file.open", "window", "remind", "weather", "screenshot", "scroll"];
+    static readonly HashSet<string> Usable = ["app.open", "url.open", "workspace", "media.pause", "quiet.on", "quiet.off", "agenda", "next.video", "blocking", "issues", "replies", "deals", "payments", "remaining", "search", "find.recording", "silence", "subtitles", "sync", "task.add", "task.start", "task.done", "break", "status", "profile", "volume", "media.skip", "youtube", "file.open", "window", "remind", "weather", "screenshot", "scroll", "shop.radar", "shop.deals", "shop.history", "piggy.status", "phone.notify"];
 
     [GeneratedRegex(@"^(?:when(?:ever)? i say|jab (?:main |mai )?(?:bolu|bolun|kahu|kahun)|जब मैं (?:बोलूँ|बोलूं|कहूँ|कहूं))\s+[""“']?(?<n>[^,:""”]{3,40}?)[""”']?\s*(?:[,:]|\s(?:to|toh|then|do|तो)\s)\s*(?:(?:then|do|to|toh|तो)\s+)?(?<s>.+)$", RegexOptions.IgnoreCase)] private static partial Regex Teach();
     [GeneratedRegex(@"^(?:forget|delete|remove) (?:the |my )?[""“']?(?<n>.+?)[""”']? (?:workflow|routine)[.!]*$", RegexOptions.IgnoreCase)] private static partial Regex Drop();
@@ -40,11 +40,22 @@ public sealed partial class Workflows(Kernel k)
     /// <summary>Returns the steps, or explains which part can't be used. Nothing is guessed.</summary>
     public (string[] Steps, string? Problem) Check(string name, string steps)
     {
-        var s = Split().Split(steps).Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
-        if (Router.Read(name) is { Name: not "knowledge" } || Norm(name) is "yes" or "no") return (s, $"“{name}” already means something to me. Pick another phrase."); if (s.Length is 0 or > 10) return (s, "Give me between one and ten steps.");
+        var s = SplitSteps(steps);
+        if (Router.Read(name) is { Name: not "knowledge" } || Norm(name) is "yes" or "no") return (s, $"“{name}” already means something to me. Pick another phrase.");
+        return CheckSteps(s);
+    }
+
+    /// <summary>Steps alone, without the phrase check: the same rules routines must obey.</summary>
+    public (string[] Steps, string? Problem) CheckSteps(string[] steps)
+    {
+        string[] s = [.. steps.Select(x => x.Trim()).Where(x => x.Length > 0)];
+        if (s.Length is 0 or > 10) return (s, "Give me between one and ten steps.");
         foreach (var x in s) { var i = Router.Read(x); if (i == null) return (s, $"I don't understand the step “{x}”. Word it the way you'd normally ask me."); if (!Usable.Contains(i.Name)) return (s, $"“{x}” isn't something I'll do unattended, so it can't be a step."); }
         return (s, null);
     }
+
+    /// <summary>The separate commands inside one sentence, the same way workflows split them.</summary>
+    public string[] SplitSteps(string steps) => [.. Split().Split(steps).Select(x => x.Trim()).Where(x => x.Length > 0)];
     public void Save(string name, string[] steps) => k.Db.Exec("INSERT INTO workflows(id,name,body,updated) VALUES($id,$n,$b,$now) ON CONFLICT(name) DO UPDATE SET body=$b, updated=$now", new { id = Ids.New("wf"), n = Norm(name), b = Json.Write(steps), now = k.Clock.Now });
     public bool Forget(string name) => k.Db.Exec("DELETE FROM workflows WHERE name=$n", new { n = Norm(name) }) > 0;
     public void Ran(string name, bool ok) => k.Db.Exec("UPDATE workflows SET runs=runs+1, failures=failures+$f WHERE name=$n", new { n = Norm(name), f = ok ? 0 : 1 });

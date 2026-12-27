@@ -54,7 +54,7 @@ public sealed class Phone(Kernel k) : Connector(k)
             await Call(HttpMethod.Delete, "/v1/inbox/" + Uri.EscapeDataString(id), null, b, c); // removed only after it is recorded here
         }
         var now = K.Clock.Now; var snap = Snapshot(); var print = Json.Write(snap);
-        if (print != _last || got > 0 || now.Minute % 15 == 0) { var seq = Math.Max(now.ToUnixTimeMilliseconds(), (long)K.Settings.Number("phone.seq", 0) + 1); await Call(HttpMethod.Put, "/v1/snapshot", new { seq, box = b.Seal("snapshot:" + seq, new { at = now.ToUnixTimeMilliseconds(), snap.Lead, snap.Why, snap.LeadId, snap.Next, snap.Issues, snap.Piggy, snap.Overnight, snap.LastResult }) }, b, c); K.Settings.Set("phone.seq", seq.ToString(), Origin.Owner); _last = print; }
+        if (print != _last || got > 0 || now.Minute % 15 == 0) { var seq = Math.Max(now.ToUnixTimeMilliseconds(), (long)K.Settings.Number("phone.seq", 0) + 1); await Call(HttpMethod.Put, "/v1/snapshot", new { seq, box = b.Seal("snapshot:" + seq, new { at = now.ToUnixTimeMilliseconds(), snap.Lead, snap.Why, snap.LeadId, snap.Next, snap.Issues, snap.Piggy, snap.Overnight, snap.LastResult, snap.Asks, snap.Alerts }) }, b, c); K.Settings.Set("phone.seq", seq.ToString(), Origin.Owner); _last = print; }
         return got == 0 ? "Up to date." : $"{got} {(got == 1 ? "item" : "items")} came from your phone.";
     }
 
@@ -77,13 +77,16 @@ public sealed class Phone(Kernel k) : Connector(k)
         }
     }
 
-    sealed record Snap(string Lead, string Why, string? LeadId, object[] Next, object[] Issues, string[] Piggy, int Overnight, string? LastResult);
+    sealed record Snap(string Lead, string Why, string? LeadId, object[] Next, object[] Issues, string[] Piggy, int Overnight, string? LastResult, object[] Asks, object[] Alerts);
     Snap Snapshot()
     {
         var p = K.Plan(); var now = K.Clock.Now; var open = p.Outlooks.Where(o => o.Task.Actor == Actor.Owner && o.BlockedBy.Length == 0).OrderBy(o => o.MustStart ?? o.Finish).ToList(); var first = open.FirstOrDefault()?.Task; string When(DateTimeOffset? due, DateTimeOffset finish) => due is { } d ? "due " + Phrase.Day(d, now) : "planned for " + Phrase.Day(finish, now);
         var piggy = K.Missions.All().Select(m => { var pr = K.Missions.Progress(m.Id); return $"{m.Title}: {pr.Saved:0}{(m.Goal is { } g ? $"/{g:0}" : "")} {m.Currency} ({pr.Percent:0}%)"; }).ToArray();
         var lastResult = K.Db.Query("SELECT result FROM inbox ORDER BY at DESC LIMIT 1", null, r => r.StrN("result")).FirstOrDefault();
-        return new(first?.Title ?? "Nothing needs you", first == null ? "" : char.ToUpperInvariant(When(first.Due, open[0].Finish)[0]) + When(first.Due, open[0].Finish)[1..] + ".", first?.Id, [.. open.Skip(1).Take(8).Select(o => (object)new { id = o.Task.Id, title = o.Task.Title, when = When(o.Task.Due, o.Finish), late = o.Late })], [.. K.Issues(p).Where(i => i.Severity != Severity.Info).Take(3).Select(i => (object)new { what = i.What, @do = i.Recommend })], piggy, K.Overnight.Pending().Count, lastResult);
+        // ITACHI Anywhere: a question waiting on the owner can be answered from the pocket, and fresh alerts ride along.
+        var asks = K.Guardian.Pending().Take(3).Select(a => (object)new { id = a.Id, what = a.Summary, why = a.Reason, expires = a.Expires.ToUnixTimeMilliseconds() }).ToArray();
+        var alerts = K.Alerts.Recent(5).Select(a => (object)new { what = a.What, why = a.Why, kind = a.Kind, at = a.Created.ToUnixTimeMilliseconds() }).ToArray();
+        return new(first?.Title ?? "Nothing needs you", first == null ? "" : char.ToUpperInvariant(When(first.Due, open[0].Finish)[0]) + When(first.Due, open[0].Finish)[1..] + ".", first?.Id, [.. open.Skip(1).Take(8).Select(o => (object)new { id = o.Task.Id, title = o.Task.Title, when = When(o.Task.Due, o.Finish), late = o.Late })], [.. K.Issues(p).Where(i => i.Severity != Severity.Info).Take(3).Select(i => (object)new { what = i.What, @do = i.Recommend })], piggy, K.Overnight.Pending().Count, lastResult, asks, alerts);
     }
 
     async Task<JsonElement> Call(HttpMethod m, string path, object? body, Box b, CancellationToken c) { try { return await Api.Call(Name, m, Url + path, b.Pc, body, c); } catch (Refused e) when (e.SignIn) { throw new Refused("The cloud node doesn't recognise this PC. Set the two fingerprints on it again.", true); } }

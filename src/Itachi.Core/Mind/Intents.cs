@@ -79,17 +79,18 @@ public static partial class When
 /// The fast path: understands everyday commands in well under a millisecond with no model and no network. Anything it
 /// isn't sure about returns null and goes to the deep path; it never guesses.
 /// </summary>
-public static class Router
+public static partial class Router
 {
     const RegexOptions O = RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant;
     const string N = @"\d+|five|ten|fifteen|twenty|thirty|das|paanch|bees|दस|पांच|पाँच";
+    const string Money = @"\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?";
     static readonly (string Name, Regex Rx)[] Rules = Daily.First.Concat(new (string, string)[]
     {
         ("settings.open", @"^(open |show |go to )?(your |itachi('s)? |the )?(settings|preferences|options|control cent(er|re))( kholo| khol do)?[.!]*$|^(सेटिंग्स?|सेटिंग) (खोलो|खोल दो)[.!]*$"),
         ("stop", @"^(stop[.,]? stop.{0,12}|stop talking|stop|stop it|stop everything|abort|freeze|ruko|ruk jao|ruk ja|bas|bas karo|रुको|रुक जाओ|बस|बस करो)[.!]*$"),
         ("resume", @"^(resume|you can continue|start working again|phir se shuru karo)[.!]*$"),
         ("undo", @"^(undo|undo that|put it back|wapas karo|वापस करो)[.!]*$"),
-        ("approve", @"^(?:(?:yes|ok|okay|arre|are|bhai|haan?|ji|maine kaha(?: na)?|mene kaha|अरे|हाँ|हां|जी|ओके|भाई|मैंने कहा(?: ना)?|मैंने बोला)[, ]+)*(?:(?:approved?|go ahead|do it|allowed|allow it|permission granted|you have (?:my )?permission|kar (?:do|de|na)|karo|कर (?:दो|दे|ना)|करो)(?: na| ना| bhai| भाई| please)*|(?:(?:meri|mera|mere|taraf se|meri taraf se|मेरी|मेरी तरफ से)[, ]+)*(?:anumati|permission|parmishan|sahmati|ijaa?zat|approval|अनुमति|परमिशन|पर्मिशन|सहमति|इजाज़त|इजाजत|मंज़ूरी|मंजूरी) (?:hai|he|di|de di|dee|है|हैं|दी|दे दी|दिया|दे रहा हूँ)(?:[,.। ]+.{2,24})?)[.!।]*$"),
+        ("approve", @"^(?:(?:yes|ok|okay|arre|are|bhai|haan?|ji|maine kaha(?: na)?|mene kaha|अरे|हाँ|हां|जी|ओके|भाई|मैंने कहा(?: ना)?|मैंने बोला)[, ]+)*(?:(?:approved?|go ahead|do it|allowed|allow it|permission granted|you have (?:my )?permission|kar (?:do|de|na)|karo|कर (?:दो|दे|ना)|करो)(?: na| ना| bhai| भाई| please)*|(?:(?:meri|mera|mere|taraf se|meri taraf se|मेरी|मेरी तरफ से)[, ]+)*(?:anumati|permission|parmishan|sahmati|ijaa?zat|approval|अनुमति|पर्मिशन|सहमति|इजाज़त|इजाजत|मंज़ूरी|मंजूरी) (?:hai|he|di|de di|dee|है|हैं|दी|दे दी|दिया|दे रहा हूँ)(?:[,.। ]+.{2,24})?)[.!।]*$"),
         ("decline", @"^(no[, ]*)?(decline|don'?t|don'?t do it|cancel that|mat karo|nahi|रहने दो|मत करो|नहीं)[.!]*$"),
         ("quiet.off", @"\b(you can (talk|speak)( again)?|unmute|(quiet|silent|do not disturb|dnd|privacy|recording|meeting|gaming) mode off|turn off (quiet|dnd|do not disturb|privacy|recording|meeting|gaming)|ab bol sakte ho)\b|(अब बोल सकते हो)"),
         ("quiet.on", @"^(please )?(go to |turn on |enable |start )?(?<mode>quiet|silent|do not disturb|dnd|privacy|recording|meeting|gaming)( mode)?( on| karo| please)?(?: for (?<for>.+))?[.!]*$|^(be quiet|shut up|chup|chup raho|chup ho jao|चुप|चुप रहो)(?: for (?<for>.+))?[.!]*$|^i'?m (?<mode>recording)( now)?[.!]*$"),
@@ -117,7 +118,7 @@ public static class Router
         ("piggy.new", @"^(створи|створити|нова|нове|новий|add|create|new)\s+(місію|місія|скарбничку|ціль|mission|goal|piggy(?:\s+bank)?)\s*:?\s*(?<mission>.+?)(?:\s+на\s+(?<amount>\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(грн|uah|₴)?)?[.!]*$"),
         ("piggy.challenge", @"^(почати|розпочати|start|begin)\s+(no-spend|без витрат|no spend|челендж|випробування)(?:\s+на\s+(?<days>\d+)\s*(дні|днів|дня|days?|дн\.?))?[^.?!]*$"),
         ("shop.observe", @"^(ціна|price)\s+(?<product>.+?)\s+(у|в|in|at)\s+(?<store>[\w' -]+?)\s+(?<amount>\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(грн|uah|₴)?[.!]*$"),
-        ("shop.radar", @"\b(магазин\w*|shops?|радар|radar)\b[^.?!]*(ps5|playstation|плейстейшн)|^(знайди|пошукай|find|search)\b[^.?!]*(ps5|playstation|плейстейшн)[^.?!]*\b(у|в|in)\s+(сумах|sumy|суми)\b|^(магазини|shops?)\s+(ps5|playstation)\b"),
+        ("shop.radar", @"\b(магазин\w*|shops?|радар|radar)\b[^.?!]*(ps5|playstation|плейстейшн)|^(знайди|пошукай|find|search)\b[^.?!]*(ps5|playstation|плейстейшн)[^.?!]*\b(у|в|in)\s+(сумах|sumy|суми)\b|^(магазини|shops?)\s+(ps5|playstation)\b|^(перевір|перевірте|подивись|check)\s+цін\w*[^.?!]*$|^(яка|яке|яку)\s+цін\w*[^.?!]*$"),
         ("shop.deals", @"\b(акці\w*|знижк\w*|розпродаж|deals?|sale)\b[^.?!]*(ps5|playstation|плейстейшн)?|\b(ps5|playstation)\b[^.?!]*\b(акці\w*|зниж\w*|дешев\w*)\b"),
         ("shop.history", @"\b(історія цін|price history|графік цін|як змінювалася ціна|зміна ціни)\b[^.?!]*(ps5|playstation|плейстейшн)?|\b(ps5|playstation)\b[^.?!]*\b(історія цін|price history)\b"),
         ("bundle.compare", @"\b(порівня\w*|compare|зістав\w*)\b[^.?!]*(комплект\w*|комплектац\w*|bundle\w*|набір\w*)|\b(комплект\w*|bundle\w*)\b[^.?!]*\b(порівня\w*|compare)\b"),
@@ -128,6 +129,19 @@ public static class Router
         ("overnight.enqueue", @"^(відклади на ніч|досліди вночі|нічне дослідження|overnight research)\s*:?\s*(?<topic>.+)$"),
         ("overnight.list", @"^(нічні завдання|night tasks|overnight jobs)\b[^.?!]*$|^(що в нічних|нічні)\b[^.?!]*$"),
         ("overnight.toggle", @"^(нічний режим)\s+(увімкни|включи|on)\b|^(увімкни|включи)\s+нічний режим\b|^(нічний режим)\s+(вимкни|відключи|off)\b|^(вимкни|відключи)\s+нічний режим\b"),
+        ("routine.save.time", @"^(?:кож\w+ (?:день|дня|дні|ранок|ранку|вечір|вечора|ніч|тижня|тиждень)|щодн\w+|щовечор\w+|щоноч\w+|every day|daily|every evening|every morning|every night)\b[^.?!]{0,80}?\b(?:о|в|об|at)\s*(?<time>\d{1,2}(?::\d{2})?(?:\s*(?:am|pm))?(?:\s*год\w*)?)\s*(?:[,:–—-]|\s+(?:то|тоді|then)\b)?\s*(?<steps>.+)$"),
+        ("routine.save.window", @"^(?:коли|when(?:ever)?)\s+(?:я\s+)?(?:відкриваю|відкрию|запускаю|запущу|i open|i start|i launch|open|start)\s+(?<app>[\w.+#&' -]{2,40}?)(?=\s+(?:після|after|пізніше)\b)\s+(?:після|after)\s+(?<after>\d{1,2}(?::\d{2})?(?:\s*(?:am|pm))?)\s*[,:–—-]?\s*(?:(?:то|тоді|then)\s+)?(?<steps>.+)$"
+            + @"|^(?:коли|when(?:ever)?)\s+(?:я\s+)?(?:відкриваю|відкрию|запускаю|запущу|i open|i start|i launch|open|start)\s+(?<app>[\w.+#&' -]{2,40}?)(?=\s*(?:$|[,–—:;]|\s+(?:то|тоді|then)\b))\s*[,:–—-]?\s*(?:(?:то|тоді|then)\s+)?(?<steps>.+)$"),
+        ("routine.save.price", @"^(?:коли|when)\s+(?:цін\w+\s*(?:на\s+|for\s+)?|the price of\s+)(?<product>ps5|playstation\s?5|плейстейшн\w*|[\p{L}\d' -]{2,30}?)\s*(?:нижче|менше\s+за|дешевше\s+за|below|under)\s*(?<amount>" + Money + @")\s*(?:грн|uah|₴)?\s*[,:–—-]?\s*(?<steps>.*)$"),
+        ("routine.list", @"^(?:мої|мою|покажи|покажіть|show|list|what are|which)\s+(?:мої\s+)?(?:рутини|рутин\w+|автоматизації\w*|routines|automations)\b[^.?!]*$|^(?:рутини|routines)[.!]*$"),
+        ("routine.forget", @"^(?:забудь|забрати|видали|видалити|прибрати|forget|delete|remove)\s+(?:мою\s+)?(?:рутину|routine|automation)\s*:?\s*(?<name>.+)$"),
+        ("routine.toggle", @"^(?:вимкни|увімкни|включи|disable|enable|turn\s+(?:off|on))\s+(?:мою\s+)?(?:рутину|routine|automation)\s*:?\s*(?<name>.+)$"),
+        ("routine.run", @"^(?:запусти|запустити|виконай|run|start|do)\s+(?:мою\s+)?(?:рутину|routine|automation)\s*:?\s*(?<name>.+)$"),
+        ("phone.notify", @"^(?:напиши|надішли|кинь нотатку|нотатка на телефон)\s*(?:мені|на телефон|на мій телефон)?\s*[,:–—-]?\s*(?<text>.{0,200})$|^(?:message my phone|text my phone|send a note to my phone|note to my phone)\s*[,:]?(?<text>.{0,200})$"),
+        ("screen.recall", @"^(?:де я|where did i)\s+(?:бачив|бачила|бачили|видів|saw|see)\s+(?:це\s+|it\s+|that\s+)?(?<q>.{2,60}?)\s*[?.!]*$|^(?:знайди|знайдіть|пошукай|find|search|look)\s+(?:на екрані|у пам'?ять екрана|в пам'?ять екрана|у пам'?яті екрана|on (?:my )?screen|in screen memory)\s*:?\s*(?<q>.{2,80}?)\s*[?.!]*$"),
+        ("screen.memory.toggle", @"^(?:пам'?ять екрана|screen memory)\s+(?:увімкни|включи|on|вимкни|відключи|off)[.!]*$|^(?:увімкни|включи|вимкни|відключи|turn on|turn off|enable|disable)\s+(?:пам'?ять екрана|screen memory)[.!]*$"),
+        ("screen.memory.forget", @"^(?:забудь|очисти|стерти|wipe|forget|clear)\s+(?:пам'?ять екрана|screen memory|усе побачене|everything on screen)[.!]*$"),
+        ("stream.mode", @"^(?:стрім\w*|stream|privacy shield|shield)\s*(?:режим|mode)?\s*(?<op>увімкни|включи|on|вимкни|відключи|off|кінець|end)?[.!]*$"),
         ("systemmap", @"^(карта системи|стан модулів|live system map|system map)\b[^.?!]*$"),
         ("workspace", @"\b(prepare|set ?up|open) (my |the )?(editing |recording )?(workspace|work ?space|latest project|current project|project)\b|\b(mera )?(workspace|project) (khol|kholo|ready|taiyar)|(वर्कस्पेस|प्रोजेक्ट) (खोलो|तैयार)"),
         ("workspace.set", @"^(set|save|remember) (my |the )?(?<stage>idea|research|script|recording|editing|thumbnail|seo|general|work)(ing)? workspace[ :,]*(to|as|is|with)?[ :]*(?<apps>.+)$"),
@@ -154,12 +168,13 @@ public static class Router
     {
         ("url.open", @"^(open|go to|launch|visit)\s+(up )?(?<site>(https?://)?[\w-]+(\.[\w-]+)+(/\S*)?)[.!]*$|^(?<site>[\w-]+(\.[\w-]+)+) (kholo|khol do|खोलो)[.!]*$"),
         ("search", @"^(search|google|look up)( (on |in )?(?<where>youtube|google))?( for)?\s+(?<q>.+?)$|^(?<where>youtube|google) (par|pe|पर) (?<q>.+?) (search karo|dhundo|ढूंढो|सर्च करो)$|^(?<q>.+?) (search karo|dhundo|ढूंढो|सर्च करो)$"),
-        ("app.open", @"^(please )?(open|launch|start|run|go to)( up)?( the| my)? (?<app>[\w+.#&' -]{2,40}?)( app| application| please)?[.!]*$|^(?<app>[\wऀ-ॿ+.#&' -]{2,40}?) (khol|kholo|khol do|chalu karo|open karo|open kar do|खोलो|खोल दो|चालू करो|ओपन करो|ओपन कर दो|open करो|open कर दो)[.!]*$"),
+        ("app.open", @"^(please )?(open|launch|start|run|go to)( up)?( the| my)? (?<app>[\w+.#&' -]{2,40}?)( app| application| please)?[.!]*$|^(?<app>[\wऀ-ॿ+.#&' -]{2,40}?) (khol|kholo|khol do|chalu karo|open karo|open kar do|खोलो|खोल दो|चालू करो|ओपन करो|ओपन कर दो|open करो|open कर दो)[.!]*$|^(?:відкрий|відкрити|запусти|запустити)\s+(?<app>[\w+.#&' \p{L}-]{2,40}?)[.!]*$"),
         ("knowledge", @"^(tell me about|who (is|was|are)|what (is|are|was)( an?| the)?|explain|define)\s+(?<topic>.+?)[?.!]*$|^(?<topic>.+?) (kaun (hai|the|tha|thi)|kya (hai|hota hai|hoti hai)|ke baare mein batao|ke bare me batao|कौन (है|थे|था|थी)|क्या (है|होता है|होती है)|के बारे में बताओ)[?.!।]*$"),
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
     static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
     static readonly Regex Chain = new(@"(?<!\w)(and then|then|after that|aur phir|uske baad|और फिर|उसके बाद)(?!\w)", O);
+    [GeneratedRegex(@"^(?:кож\w+|щодн\w+|щовечор\w+|щоноч\w+|коли\s+(?:я\s+)?(?:відкриваю|відкрию|запускаю|запущу)|коли\s+цін|when(?:ever)?\s+(?:i\s+)?(?:open|start|launch)|when(?:ever)?\s+(?:the\s+)?price|every day|every evening|every morning|daily)", RegexOptions.IgnoreCase)] private static partial Regex RoutineLike();
     static readonly Regex Join = new(@"(?<!\w)(and|aur|और)(?!\w)", O);
     static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho"];
 
@@ -179,7 +194,7 @@ public static class Router
 
     static readonly Regex Looks = new(@"(?<![\w\p{M}])(?:(?:in|with) )?(?:a |an )?(?:visual(?:ly|s|ise|ize)?|विज़?ुअल\S*|विज़?ुली|विजुअली)(?:[ -]?(?:style|way|form|format|mode|manner|view|स्टाइल|तरीके|तरीक़े|फॉर्म|फॉर्मेट|मोड|व्यू))?(?: (?:mein|me|main|se|में|मे|से))?(?![\w\p{M}])".Normalize(), O);
     static readonly Regex Front = new(@"^(?:(?:can|could|will) you |please |mujhe |मुझे |प्लीज़? )*(?:(?:give|show|tell|teach|explain|open|make|get)(?: me| us)? )?(?:(?:the|some|all|full|more|complete) )*(?:(?:information|info|details?|facts|knowledge|everything) )?(?:(?:about|on|of|regarding|for) )?(?:the |an? )?".Normalize(), O);
-    static readonly Regex Tail = new(@"(?:[ ,]+(?:ke|ki|ka|के|की|का|को|ko|baare|bare|baarey|बारे|mein|me|में|मे|information|info|jaankari|jankari|jaankaari|जानकारी|इन्फॉर्मेशन|इंफॉर्मेशन|इनफार्मेशन|इन्फॉरमेशन|इनफॉरमेशन|details?|डिटेल्?स?|batao|bata|bataiye|samjhao|samjha|dikhao|dikha|do|de|dena|dedo|please|बताओ|बता|बताइए|समझाओ|समझा|दिखाओ|दिखा|दो|दे|देना|कर|करो|प्लीज़?|about it))+$".Normalize(), O);
+    static readonly Regex Tail = new(@"(?:[ ,]+(?:ke|ki|ka|के|की|का|को|ko|baare|bare|baarey|बारे|mein|me|में|मे|information|info|jaankari|jankari|jaankaari|जानकारी|इन्फॉर्मेशन|इंफॉर्मेशन|इनफार्मेशन|इन्फॉरमेशन|details?|डिटेल्?स?|batao|bata|bataiye|samjhao|samjha|dikhao|dikha|do|de|dena|dedo|please|बताओ|बता|बताइए|समझाओ|समझा|दिखाओ|दिखा|दो|दे|देना|कर|करो|प्लीज़?|about it))+$".Normalize(), O);
     /// <summary>The topic of "give me information about X in visual style", in any order and either script; null when it isn't such a wish.</summary>
     public static string? Visual(string text)
     {
@@ -190,8 +205,9 @@ public static class Router
     internal static Intent? One(string t)
     {
         var lang = Language(t);
-        // A request with two steps is a plan, not a command. Let the planner or the deep path take it apart.
-        if (t.Length is 0 or > 220 || Chain.IsMatch(t)) return null;
+        // A request with two steps is a plan, not a command. Let the planner or the deep path take it apart — unless it
+        // is the shape of a routine, where “коли … then …” is one sentence naming one automation.
+        if (t.Length is 0 or > 220 || Chain.IsMatch(t) && !RoutineLike().IsMatch(t)) return null;
         // "No, I meant yesterday's recording" corrects the last request; what follows the first word is the new one.
         if (Daily.Fix.Match(t) is { Success: true } f && Match(t[f.Length..], lang) is { } better && Daily.Fixable.Contains(better.Name)) { better.Slots["fix"] = "1"; return better; }
         return Match(t, lang);
