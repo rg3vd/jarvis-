@@ -18,6 +18,10 @@ function draw() {
   const first = s?.leadId && !done.has(s.leadId); $("lead").textContent = !s ? "" : first || !s.leadId ? s.lead : "Done. Your PC will choose what's next."; $("why").textContent = first ? s.why : ""; $("act").replaceChildren(...(first ? [finished(s.leadId, s.lead)] : []));
   $("next").replaceChildren(...(s?.next ?? []).filter(t => !done.has(t.id)).map(t => { const li = el("li", null, t.late ? "late" : ""); li.append(el("span", t.title), el("small", t.when)); li.append(finished(t.id, t.title)); return li; }));
   $("issues").replaceChildren(...(s?.issues?.length ? [el("h2", "Needs attention"), ...s.issues.map(i => { const p = el("p", i.what + " "); p.append(el("span", i.do ?? "", "warn")); return p; })] : []));
+  // A question waiting on the PC can be answered here; the answer is bound to that exact action, same as on screen.
+  $("asks").replaceChildren(...(s?.asks?.length ? [el("h2", "Your PC asks"), ...s.asks.map(a => { const p = el("p", a.what); const yes = el("button", "Allow"), no = el("button", "Decline"); yes.onclick = () => add({ kind: "approve", text: a.id, title: a.what }); no.onclick = () => add({ kind: "decline", text: a.id, title: a.what }); if (a.why) p.append(el("small", a.why)); p.append(yes, no); return p; })] : []));
+  // Notes and price lines the PC sent over; read-only, nothing here can start an action.
+  $("alerts").replaceChildren(...(s?.alerts?.length ? [el("h2", "From your PC"), ...s.alerts.map(a => { const p = el("p", a.what); if (a.why) p.append(el("small", a.why)); p.append(el("small", ago(a.at))); return p; })] : []));
   const wait = queue.concat(get("sent", []).filter(x => x.at > (s?.at ?? 0)));
   $("waiting").replaceChildren(...(wait.length ? [el("h2", "Waiting for your PC"), ...wait.map(q => el("p", q.kind === "done" ? `Done: ${q.title}` : q.text))] : []));
 }
