@@ -5,7 +5,7 @@ cbuffer O : register(b1) { row_major float4x4 world; float4 col, a, b, c; };
 cbuffer H : register(b2) { float4 hist[24]; };                                          // the last 96 real sound levels, newest first
 Texture2D tex : register(t0); Texture2D tex2 : register(t1); SamplerState lin : register(s0);
 static const float PI = 3.14159265, TAU = 6.2831853;
-static const float3 ICE = float3(.93, .97, 1), CYAN = float3(.14, .58, 1), CRIM = float3(1, .13, .15), GOLD = float3(1, .64, .15), NAVY = float3(.006, .045, .115);
+static const float3 ICE = float3(.93, .97, 1), CYAN = float3(.10, .78, 1), VIOLET = float3(.45, .30, 1), CRIM = float3(1, .13, .15), GOLD = float3(1, .64, .15), NAVY = float3(.006, .045, .115);
 
 struct V { float3 p : POSITION; float3 n : NORMAL; float2 t : TEXCOORD; };
 struct I { float4 h : SV_Position; float3 w : W; float3 n : N; float2 t : T; };
@@ -51,7 +51,8 @@ float4 ps_glass(I i) : SV_Target
     float w = max(fwidth(d), .7), in_ = smoothstep(w * .5, -w * .5, d); float front = (a.x * 1.02 - u) * len; in_ *= smoothstep(0, 1.2, front);
     float thin = lerp(1, lerp(b.z, 1, saturate((a.z - .70) / .2) * .8), ease((u - .35) / .65)); float dens = a.z * thin; float2 g = p / s;
     float3 tint = (s.y > 60 ? lerp(float3(.0015, .026, .058), float3(.052, .003, .008), mood.x) : lerp(float3(.004, .058, .135), float3(.120, .008, .018), mood.x)) * lerp(1.30, .80, g.y);             // lit from above
-    float4 o = float4(tint * dens, dens); float3 li = lerp(accent(), ICE, .45);
+    tint = lerp(tint, float3(.018, .006, .048), g.y * .45 * (1 - mood.x));                                                                                                                        // deep violet pooling toward the foot of the sheet; gone when the eye floods red
+    float4 o = float4(tint * dens, dens); float3 li = lerp(lerp(accent(), VIOLET, .30 * (1 - mood.x)), ICE, .45);
     o.rgb += accent() * (exp(min(d, 0) / 9) * .13 + exp(min(d, 0) / 46) * .075) * saturate(len / 120);                                                  // light gathers in the edge of the sheet
     o = lerp(o, float4(accent() * .62, .94), c.x);
     float2 cn = s * .5 - abs(p - s * .5); float hot = s.y > 60 ? smoothstep(64, 20, cn.x + cn.y) + smoothstep(3, 0, p.y) * smoothstep(6, 0, abs(p.x - s.x * .30) - s.x * .09) * .8 + smoothstep(3, 0, s.y - p.y) * smoothstep(6, 0, abs(p.x - s.x * .74) - s.x * .07) * .8 : 0;
@@ -70,7 +71,7 @@ float4 ps_text(I i) : SV_Target
     if (a.z > 0) { float band = floor(t.y * 14); float k = (hash(float2(band, floor(scr.z * 24))) - .5) * a.z; t.x += k * .10; }   // optical split, our own, on our own letters
     float4 x = tex.SampleBias(lin, t + float2(0, lag * .10), -.6); if (a.z > 0) { x.r = tex.Sample(lin, t + float2(.006 * a.z, 0)).r; x.b = tex.Sample(lin, t - float2(.006 * a.z, 0)).b; }
     float sh = max(tex.SampleLevel(lin, t, 3.2).a, tex.SampleLevel(lin, t, 4.2).a * .9) * a.y;
-    float3 hue = lerp(col.rgb, float3(1, .86, .84), mood.x * saturate((col.b - col.g) * 12));                                 // quiet blue words turn warm with the rest of the interface
+    float3 hue = lerp(col.rgb, float3(1, .86, .84), mood.x * saturate((col.b - col.g) * 12)); hue *= .93 + .12 * (1 - t.y);    // quiet blue words turn warm with the rest of the interface; light rests on the top of each line
     float4 o = x * float4(hue, 1); o.rgb += x.a * accent() * smoothstep(.16, 0, abs(f - .06)) * a.w * 1.6;
     sh = saturate(sh * 1.1); o = o + float4(NAVY * sh, sh) * (1 - o.a); return o * on * col.a;
 }
@@ -167,8 +168,8 @@ float4 ps_iris(I i) : SV_Target
         float jag = (f2 - .5) * .34, red = ease((a.z * 1.5 - u - .18 + jag) / .20), front = exp(-pow((a.z * 1.5 - u - .18 + jag) / .07, 2)) * step(.001, a.z) * step(a.z, .995);
         float dif = saturate(dot(nn, L)); float3 H = normalize(L - v);
         // at rest: blue fibres on the wall of the bowl, a deep pupil, one point of light far down in it
-        k = lerp(float3(.006, .050, .170), float3(.05, .36, .92), fib); k = lerp(k, float3(.62, .92, 1.12), saturate(fib * 1.5 - .62) * (1 - u * .55)); k += float3(.40, .85, 1.1) * exp(-pow((u - .14) / .05, 2)) * .40 * (.5 + fib); k *= (.45 + .75 * dif) * lit * (1 + .55 * a.w);
-        k *= lerp(1, .40, ease((r - .62) / .38)); k = lerp(k, float3(.001, .008, .024) + float3(.45, .85, 1.1) * exp(-r * r / (.0016 + .006 * a.w + .02 * b.y)) * a.x * 1.4, smoothstep(a.y + w1, a.y - w1, r)); k += CYAN * exp(-pow((r - a.y) / .016, 2)) * .55 * a.x;
+        k = lerp(lerp(float3(.008, .014, .150), float3(.17, .05, .62), u), float3(.05, .38, .95), fib); k = lerp(k, float3(.62, .92, 1.12), saturate(fib * 1.5 - .62) * (1 - u * .55)); k += float3(.42, .82, 1.15) * exp(-pow((u - .14) / .05, 2)) * .55 * (.5 + fib); k *= (.45 + .75 * dif) * lit * (1 + .55 * a.w);
+        k *= lerp(1, .40, ease((r - .62) / .38)); k = lerp(k, float3(.001, .008, .024) + float3(.40, .82, 1.15) * exp(-r * r / (.0016 + .006 * a.w + .02 * b.y)) * a.x * 1.9, smoothstep(a.y + w1, a.y - w1, r)); k += lerp(VIOLET, CYAN, saturate(fib * 1.4)) * exp(-pow((r - a.y) / .018, 2)) * .85 * a.x;
         if (a.z > .001)
         {
             float th = atan2(e.x, -e.y) - col.r, m = c.w; float3 g = lerp(float3(.46, .008, .018), float3(.95, .070, .060), ease((r - .14) / .42)); g *= .80 + .42 * fib; float band = smoothstep(.775 - w1, .775 + w1, r); g = lerp(g, float3(.34, .022, .060) * (.85 + .35 * fib), band * lerp(.62, 1, m));

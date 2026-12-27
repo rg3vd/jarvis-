@@ -32,13 +32,14 @@ public abstract class Panel(Engine e, Words w)
         {
             if (glass > 0) E.Quad(Fx.Glass, 0, 0, W, H, Tone.Ice, new(glass, Right ? 1 : 0, _dense.V + .08f * _focus.V, 26), new(W, H, Thin, Mo.Sat(1.4f - (Age - Cue.Lock) / .5f)));
             Rail(railX, rail);
+            if (glass > 0) Brackets(9, 9, W - 18, H - 18, 17, Edge(Accent).Al(.60f), glass, -6);
         }
         Touches.Clear(); var keep = E.Alpha; E.Alpha *= Leaving < 0 ? 1 : 1 - Mo.Ease(Leaving / .16f); Paint(); Close(); E.Alpha = keep; E.World = Matrix4x4.Identity; E.Alpha = 1;
     }
     protected virtual float Thin => .62f;
 
     /// <summary>Light drawn outside the glass has only the desktop behind it, so over a bright page it deepens instead of washing out.</summary>
-    protected Vector4 Edge(Vector4 c) => Vector4.Lerp(c, Vector4.Lerp(new(.02f, .36f, .86f, 1), new(.80f, .03f, .05f, 1), E.Crimson), Mo.Sat((_dense.V - .76f) / .12f));
+    protected Vector4 Edge(Vector4 c) => Vector4.Lerp(c, Vector4.Lerp(new(.05f, .28f, .90f, 1), new(.80f, .03f, .05f, 1), E.Crimson), Mo.Sat((_dense.V - .76f) / .12f));
     /// <summary>The light that carries a window in and then settles to a short line at its outer side.</summary>
     void Rail(float x, float rail)
     {
@@ -69,8 +70,8 @@ public abstract class Panel(Engine e, Words w)
     protected bool Button(string id, string label, float x, float y, float w, float h, float delay = 0, bool on = false, Vector4? tone = null)
     {
         var q = Show(delay, .35f); if (q <= 0) return false; var hot = Hover && In(x, y, w, h); var down = hot && Pressed == id; var c = tone ?? Accent; Touches.Add(new(id, x, y, w, h)); var k = E.Alpha; E.Alpha *= q;
-        E.Quad(Fx.Glass, x, y + (1 - q) * 8, w, h, Tone.Ice, new(1, 0, .55f, 8), new(w, h, 1, 0), new(on ? .80f : hot ? .42f : .12f, on || hot ? .95f : .42f, 0, 0), z: down ? 2 : hot ? -8 : -2); if (tone is { } tn) Line(x + 1, y + h - 1.5f, x + w - 9, y + h - 1.5f, 2.2f, tn, .3f, z: -9);
+        E.Quad(Fx.Glass, x, y + (1 - q) * 8, w, h, Tone.Ice, new(1, 0, .55f, 8), new(w, h, 1, 0), new(on ? .80f : hot ? .42f : .12f, on || hot ? .95f : .42f, 0, 0), z: down ? 2 : hot ? -8 : -2); if (tone is { } tn) Line(x + 1, y + h - 1.5f, x + w - 9, y + h - 1.5f, 2.2f, tn, .3f, z: -9); if (on) Line(x + 9, y + 1.5f, x + w - 18, y + 1.5f, 1.4f, Ink.Al(.75f * q), .5f, z: -9);
         var fit = Math.Clamp((w - 10) / Math.Max(1, T.Set(label, Role.Label, 14, 600, 1).W), .78f, 1); var b = T.Set(label, Role.Label, 14 * fit, w, 1, center: true); E.Quad(Fx.Text, x - Words.Pad, y + (h - b.H) / 2 - Words.Pad + (1 - q) * 8, b.TexW, b.TexH, on || hot ? Tone.Ice : Tone.Mist, new(1, .2f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: hot ? -9 : -3); E.Alpha = k; return hot;
     }
-    protected void Head(string s, string? right = null) { Text(s, Role.Title, 15, Right ? 50 : 24, 14, W - 120, Tone.Ice, 0, 1, z: -14); var hq = Show(0, .5f); float ha = Right ? 18 : 22; Line(ha, 40, W - 22, 40, 1, Accent.Al(.30f * hq), 0, hq); Line(ha, 40, ha + 46, 40, 2, Ink.Al(hq), .45f, hq); if (Demo) Text("Демо-дані", Role.Label, 13.5f, Right ? W - 120 - 20 : W - 60 - 110, 15, 110, Tone.Amber.Al(.95f), .1f, 1, right: true); else if (right != null) Text(right, Role.Label, 14, Right ? W - 180 : W - 60 - 150, 15, Right ? 160 : 150, Tone.Faint, .1f, 1, right: true); }
+    protected void Head(string s, string? right = null) { Text(s, Role.Title, 15, Right ? 50 : 24, 14, W - 120, Tone.Ice, 0, 1, z: -14); var hq = Show(0, .5f); float ha = Right ? 18 : 22; Line(ha, 40, W - 22, 40, 1, Accent.Al(.30f * hq), 0, hq); Line(ha, 40, ha + 46, 40, 2, Ink.Al(hq), .8f, hq); Dot(ha + 46, 40, 2.3f, Ink.Al(hq), .5f); if (Demo) Text("Демо-дані", Role.Label, 13.5f, Right ? W - 120 - 20 : W - 60 - 110, 15, 110, Tone.Amber.Al(.95f), .1f, 1, right: true); else if (right != null) Text(right, Role.Label, 14, Right ? W - 180 : W - 60 - 150, 15, Right ? 160 : 150, Tone.Faint, .1f, 1, right: true); }
 }

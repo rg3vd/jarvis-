@@ -1,25 +1,28 @@
 @font-face { font-family: Anek; src: url(anek.ttf); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap }
-:root { --ground: #0d0f11; --ice: #f1f6f9; --mist: #a9b0b5; --line: #23282c; --signal: #80dbed; --amber: #f5b85c; color-scheme: dark }
+:root { --ground: #070a13; --ice: #f1f6f9; --mist: #a8b8c8; --faint: #7c8da0; --line: #22304a; --signal: #6fe3ff; --violet: #8b7bff; --amber: #f5b85c; color-scheme: dark }
 * { box-sizing: border-box; margin: 0; padding: 0 }
-html { background: var(--ground); color: var(--ice); font: 400 1.0625rem/1.45 Anek, system-ui, sans-serif; -webkit-text-size-adjust: 100% }
+html { background: radial-gradient(120% 60% at 82% -10%, rgba(111,227,255,.13), transparent 60%), radial-gradient(105% 55% at 8% 112%, rgba(139,123,255,.15), transparent 60%), var(--ground); background-attachment: fixed; color: var(--ice); font: 400 1.0625rem/1.45 Anek, system-ui, sans-serif; -webkit-text-size-adjust: 100% }
 body { min-height: 100dvh; display: flex; flex-direction: column; max-width: 34rem; margin: 0 auto; padding: max(2rem, env(safe-area-inset-top)) 1.5rem 0 }
 main { flex: 1 }
-#state { color: var(--mist); font-size: .9375rem; min-height: 1.4em }
-h1 { font-size: clamp(1.9rem, 8.4vw, 2.6rem); line-height: 1.1; font-weight: 500; font-stretch: 88%; text-wrap: balance; margin-top: 3.2rem }
+#state { color: var(--faint); font-size: .85rem; letter-spacing: .09em; text-transform: uppercase; min-height: 1.4em }
+h1 { font-size: clamp(1.9rem, 8.4vw, 2.6rem); line-height: 1.1; font-weight: 500; font-stretch: 88%; text-wrap: balance; margin-top: 3.2rem; text-shadow: 0 0 26px rgba(111,227,255,.22) }
 #why { color: var(--mist); margin-top: .7rem }
-h2 { font-size: 1.0625rem; font-weight: 500; margin: 2.4rem 0 .2rem }
+h2 { color: var(--mist); font-size: .95rem; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; margin: 2.4rem 0 .2rem }
 ol, ul { list-style: none }
 #next { margin-top: 2.4rem }
-li { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-items: baseline; padding: .8rem 0; border-bottom: 1px solid var(--line) }
+li { display: grid; grid-template-columns: 1fr auto; gap: .2rem 1rem; align-items: baseline; padding: .8rem .6rem; margin-inline: -.6rem; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, rgba(111,227,255,.07), rgba(139,123,255,.04) 45%, transparent 75%) }
 li small { color: var(--mist); font-size: .9375rem }
 li.late small, .warn { color: var(--amber) }
-li button { grid-column: 1 / -1; justify-self: start; color: var(--mist); padding: .55rem 0 }
-button { background: none; border: 0; font: inherit; color: var(--signal); cursor: pointer; min-height: 2.75rem }
-form { position: sticky; bottom: 0; background: var(--ground); padding: 1.2rem 0 calc(1rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); margin-top: 2.4rem }
-form > label { color: var(--mist); font-size: .9375rem }
+li button { grid-column: 1 / -1; justify-self: start; color: var(--signal); padding: .55rem 0; font-size: .92rem; letter-spacing: .06em; text-transform: uppercase }
+li button:hover { color: var(--ice) }
+button { background: none; border: 0; font: inherit; color: var(--signal); cursor: pointer; min-height: 2.75rem; transition: color .15s ease }
+form { position: sticky; bottom: 0; margin-top: 2.4rem; padding: 1.2rem 0 calc(1rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(7,10,19,.78); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px 0 rgba(111,227,255,.10), 0 -14px 34px rgba(0,0,0,.38) }
+form > label { color: var(--mist); font-size: .9375rem; letter-spacing: .04em }
 form div { display: flex; gap: 1rem; align-items: baseline }
-#text { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid #4b5359; color: var(--ice); font: inherit; font-size: 1.1875rem; padding: .5rem 0; border-radius: 0 }
-:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px } #text:focus-visible { outline: 0; border-bottom-color: var(--signal) }
+#text { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1px solid #33415c; color: var(--ice); font: inherit; font-size: 1.1875rem; padding: .5rem 0; border-radius: 0; transition: border-color .15s ease, box-shadow .15s ease }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px } #text:focus-visible { outline: 0; border-bottom-color: var(--signal); box-shadow: 0 12px 22px -12px rgba(111,227,255,.5) }
 fieldset { border: 0; display: flex; gap: 1.5rem; margin-top: .5rem } legend { position: absolute; clip-path: inset(50%); width: 1px }
-fieldset label { color: var(--mist); min-height: 2.75rem; display: flex; align-items: center } fieldset input { position: absolute; opacity: 0 } fieldset label:has(:checked) { color: var(--signal) } fieldset label:has(:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px }
+fieldset label { color: var(--mist); min-height: 2.75rem; display: flex; align-items: center; letter-spacing: .04em } fieldset input { position: absolute; opacity: 0 } fieldset label:has(:checked) { color: var(--signal); text-shadow: 0 0 14px rgba(111,227,255,.35) } fieldset label:has(:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px }
+::selection { background: rgba(111,227,255,.35) }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important } }
 [hidden] { display: none }
