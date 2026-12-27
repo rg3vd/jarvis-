@@ -120,3 +120,4 @@ Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](C
 ## Licence
 
 The code is under the [MIT licence](LICENSE). Other people's work inside it is listed in [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). The name and the eye design refer to an existing character and are **not** covered by the MIT licence; read [NOTICE.md](NOTICE.md) before you reuse them. An original eye design, which the MIT licence does cover, can be chosen in Settings under Behaviour.
+"# HJNM" 
