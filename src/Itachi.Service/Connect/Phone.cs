@@ -26,10 +26,10 @@ public sealed class Box(byte[] master)
 public sealed class Phone(Kernel k) : Connector(k)
 {
     string _last = "";
-    public override string Id => "phone"; public override string Name => "Phone"; public override TimeSpan Every => TimeSpan.FromMinutes(1);
-    public override (string, string)[] Abilities => [("see today and add tasks from your phone, even while this PC is off", "your own Cloudflare account; contents are encrypted before they leave")];
+    public override string Id => "phone"; public override string Name => "Телефон"; public override TimeSpan Every => TimeSpan.FromMinutes(1);
+    public override (string, string)[] Abilities => [("переглядати сьогоднішній день і додавати завдання з телефону, навіть коли ПК вимкнено", "власний акаунт Cloudflare; вміст шифрується перед відправкою")];
     string Url => K.Settings.Get("phone.url", "").TrimEnd('/'); Box? Keys => K.Secrets.Get("phone") is { } s ? new(Box.Raw(s)) : null;
-    public override string? Missing() => Url.Length == 0 ? "Needs your own cloud node. The steps are in docs/INTEGRATIONS.md." : K.Secrets.Has("phone") ? null : "Needs pairing.";
+    public override string? Missing() => Url.Length == 0 ? "Потрібен власний хмарний вузол. Кроки є в docs/INTEGRATIONS.md." : K.Secrets.Has("phone") ? null : "Потрібно прив'язати телефон.";
 
     static bool Safe(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http" && u.IsLoopback);
     /// <summary>Makes new keys. Anything paired before stops working once the new fingerprints are set on the node.</summary>
@@ -54,7 +54,7 @@ public sealed class Phone(Kernel k) : Connector(k)
             await Call(HttpMethod.Delete, "/v1/inbox/" + Uri.EscapeDataString(id), null, b, c); // removed only after it is recorded here
         }
         var now = K.Clock.Now; var snap = Snapshot(); var print = Json.Write(snap);
-        if (print != _last || got > 0 || now.Minute % 15 == 0) { var seq = Math.Max(now.ToUnixTimeMilliseconds(), (long)K.Settings.Number("phone.seq", 0) + 1); await Call(HttpMethod.Put, "/v1/snapshot", new { seq, box = b.Seal("snapshot:" + seq, new { at = now.ToUnixTimeMilliseconds(), snap.Lead, snap.Why, snap.LeadId, snap.Next, snap.Issues }) }, b, c); K.Settings.Set("phone.seq", seq.ToString(), Origin.Owner); _last = print; }
+        if (print != _last || got > 0 || now.Minute % 15 == 0) { var seq = Math.Max(now.ToUnixTimeMilliseconds(), (long)K.Settings.Number("phone.seq", 0) + 1); await Call(HttpMethod.Put, "/v1/snapshot", new { seq, box = b.Seal("snapshot:" + seq, new { at = now.ToUnixTimeMilliseconds(), snap.Lead, snap.Why, snap.LeadId, snap.Next, snap.Issues, snap.Piggy, snap.Overnight, snap.LastResult }) }, b, c); K.Settings.Set("phone.seq", seq.ToString(), Origin.Owner); _last = print; }
         return got == 0 ? "Up to date." : $"{got} {(got == 1 ? "item" : "items")} came from your phone.";
     }
 
@@ -68,15 +68,22 @@ public sealed class Phone(Kernel k) : Connector(k)
             case "task": { var d = When.Parse(T("text"), K.Clock.Now, Routine.From(K.Settings).End); var t = d.Text.Length > 1 ? char.ToUpperInvariant(d.Text[0]) + d.Text[1..] : T("text"); return await Do("task.write", $"Add “{t}”", () => K.Work.Add(t, due: d.At, source: "phone")); }
             case "done": { var t = K.Work.Get(T("task")) ?? throw new ArgumentException("that task is gone"); return t.Open ? await Do("task.write", $"Finish “{t.Title}”", () => K.Work.Set(t.Id, Status.Done)) : "already done"; }
             case "note": { var t = T("text"); return await Do("memory.write", "Keep a note from the phone", () => K.Memory.Learn(K.Memory.Entity("topic", "Notes").Id, "note " + K.Clock.Now.LocalDateTime.ToString("d MMM HH:mm:ss.fff"), t, Certainty.Confirmed, 1, Origin.Owner, "phone")); }
+            // ITACHI Anywhere: the paired phone may also ask, check the system, and approve or decline a waiting action. Same turns and memory as on the PC (Context Bridge), through the same Guardian.
+            case "ask": { var r = await K.Assistant.Ask(T("text"), "phone", false); return r.Text.Length > 300 ? r.Text[..300] : r.Text; }
+            case "status": return string.Join("; ", K.SystemMap().Select(m => $"{m.Name}: {m.State}"));
+            case "approve": return (await K.Assistant.Decide(T("text"), true)).Text;
+            case "decline": return (await K.Assistant.Decide(T("text"), false)).Text;
             default: throw new ArgumentException("unknown kind");
         }
     }
 
-    sealed record Snap(string Lead, string Why, string? LeadId, object[] Next, object[] Issues);
+    sealed record Snap(string Lead, string Why, string? LeadId, object[] Next, object[] Issues, string[] Piggy, int Overnight, string? LastResult);
     Snap Snapshot()
     {
         var p = K.Plan(); var now = K.Clock.Now; var open = p.Outlooks.Where(o => o.Task.Actor == Actor.Owner && o.BlockedBy.Length == 0).OrderBy(o => o.MustStart ?? o.Finish).ToList(); var first = open.FirstOrDefault()?.Task; string When(DateTimeOffset? due, DateTimeOffset finish) => due is { } d ? "due " + Phrase.Day(d, now) : "planned for " + Phrase.Day(finish, now);
-        return new(first?.Title ?? "Nothing needs you", first == null ? "" : char.ToUpperInvariant(When(first.Due, open[0].Finish)[0]) + When(first.Due, open[0].Finish)[1..] + ".", first?.Id, [.. open.Skip(1).Take(8).Select(o => (object)new { id = o.Task.Id, title = o.Task.Title, when = When(o.Task.Due, o.Finish), late = o.Late })], [.. K.Issues(p).Where(i => i.Severity != Severity.Info).Take(3).Select(i => (object)new { what = i.What, @do = i.Recommend })]);
+        var piggy = K.Missions.All().Select(m => { var pr = K.Missions.Progress(m.Id); return $"{m.Title}: {pr.Saved:0}{(m.Goal is { } g ? $"/{g:0}" : "")} {m.Currency} ({pr.Percent:0}%)"; }).ToArray();
+        var lastResult = K.Db.Query("SELECT result FROM inbox ORDER BY at DESC LIMIT 1", null, r => r.StrN("result")).FirstOrDefault();
+        return new(first?.Title ?? "Nothing needs you", first == null ? "" : char.ToUpperInvariant(When(first.Due, open[0].Finish)[0]) + When(first.Due, open[0].Finish)[1..] + ".", first?.Id, [.. open.Skip(1).Take(8).Select(o => (object)new { id = o.Task.Id, title = o.Task.Title, when = When(o.Task.Due, o.Finish), late = o.Late })], [.. K.Issues(p).Where(i => i.Severity != Severity.Info).Take(3).Select(i => (object)new { what = i.What, @do = i.Recommend })], piggy, K.Overnight.Pending().Count, lastResult);
     }
 
     async Task<JsonElement> Call(HttpMethod m, string path, object? body, Box b, CancellationToken c) { try { return await Api.Call(Name, m, Url + path, b.Pc, body, c); } catch (Refused e) when (e.SignIn) { throw new Refused("The cloud node doesn't recognise this PC. Set the two fingerprints on it again.", true); } }

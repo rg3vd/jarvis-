@@ -216,21 +216,21 @@ public sealed class Predictor(Memory memory)
 /// <summary>Small human phrasings shared by speech and screen.</summary>
 public static class Phrase
 {
-    static readonly System.Globalization.CultureInfo C = System.Globalization.CultureInfo.InvariantCulture;
-    public static string Clock(DateTimeOffset t) => t.LocalDateTime.Minute == 0 ? t.LocalDateTime.ToString("h tt", C) : t.LocalDateTime.ToString("h:mm tt", C);
+    static readonly System.Globalization.CultureInfo C = System.Globalization.CultureInfo.GetCultureInfo("uk-UA");
+    public static string Clock(DateTimeOffset t) => t.LocalDateTime.ToString("HH:mm", C);
     public static string Day(DateTimeOffset t, DateTimeOffset now)
     {
         var days = (t.LocalDateTime.Date - now.LocalDateTime.Date).Days;
-        return days switch { 0 => "today", 1 => "tomorrow", -1 => "yesterday", > 1 and < 7 => t.LocalDateTime.ToString("dddd", C), _ => t.LocalDateTime.ToString("d MMMM", C) };
+        return days switch { 0 => "сьогодні", 1 => "завтра", -1 => "учора", > 1 and < 7 => t.LocalDateTime.ToString("dddd", C), _ => t.LocalDateTime.ToString("d MMMM", C) };
     }
     public static string Length(double minutes)
     {
         var m = (int)Math.Round(Math.Max(1, minutes));
-        if (m < 60) return m == 1 ? "a minute" : $"{m} minutes";
+        if (m < 60) return m == 1 ? "хвилина" : $"{m} хв";
         var h = Math.Round(m / 30.0) / 2;
-        return h == 1 ? "an hour" : h == 1.5 ? "an hour and a half" : h % 1 == 0 ? $"{h:0} hours" : $"{Math.Floor(h):0} and a half hours";
+        return h == 1 ? "година" : h == 1.5 ? "півтори години" : h % 1 == 0 ? $"{h:0} год" : $"{Math.Floor(h):0}.5 год";
     }
-    public static string Ago(DateTimeOffset t, DateTimeOffset now) { var d = now - t; return d.TotalHours < 1 ? "just now" : d.TotalHours < 20 ? $"{d.TotalHours:0} hours ago" : d.TotalDays < 1.8 ? "yesterday" : $"{d.TotalDays:0} days ago"; }
+    public static string Ago(DateTimeOffset t, DateTimeOffset now) { var d = now - t; return d.TotalHours < 1 ? "щойно" : d.TotalHours < 20 ? $"{d.TotalHours:0} год тому" : d.TotalDays < 1.8 ? "учора" : $"{d.TotalDays:0} дн. тому"; }
     public static string Money(double a, string? c) => (c?.ToUpperInvariant()) switch { "INR" => "₹" + a.ToString("N0", new System.Globalization.CultureInfo("en-IN")), "USD" => "$" + a.ToString("N0", C), "EUR" => "€" + a.ToString("N0", C), "GBP" => "£" + a.ToString("N0", C), _ => $"{a.ToString("N0", C)} {c}" };
-    public static string List(IEnumerable<string> items) { var a = items.ToArray(); return a.Length switch { 0 => "", 1 => a[0], 2 => $"{a[0]} and {a[1]}", _ => string.Join(", ", a[..^1]) + " and " + a[^1] }; }
+    public static string List(IEnumerable<string> items) { var a = items.ToArray(); return a.Length switch { 0 => "", 1 => a[0], 2 => $"{a[0]} і {a[1]}", _ => string.Join(", ", a[..^1]) + " і " + a[^1] }; }
 }

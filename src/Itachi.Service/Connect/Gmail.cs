@@ -19,7 +19,7 @@ public sealed class Gmail(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
     const RegexOptions I = RegexOptions.IgnoreCase; string? _me;
     public override string Id => "gmail"; public override string Name => "Gmail";
     public override string? Missing() => g.Missing(GoogleAccount.Mail);
-    public override (string, string)[] Abilities => [("find and read mail", "gmail.readonly"), ("recognise sponsorship offers, deadlines and amounts", "gmail.readonly"), ("prepare reply drafts; it has no way to send", "gmail.compose (optional)")];
+    public override (string, string)[] Abilities => [("знаходити й читати листи", "gmail.readonly"), ("розпізнавати пропозиції спонсорства, дедлайни та суми", "gmail.readonly"), ("готувати чернетки відповідей; надсилати листи не може", "gmail.compose (необов'язково)")];
     Task<JsonElement> Get(string path, CancellationToken c) => g.Call(Id, Name, HttpMethod.Get, "gmail.googleapis.com", "/gmail/v1/users/me" + path, null, c);
     bool Seen(string id) => K.Db.Scalar("SELECT 1 FROM inbox WHERE id=$id", new { id }) != null;
     void Note(string id, string kind, DateTimeOffset at, string? result) => K.Db.Exec("INSERT INTO inbox VALUES($id,$kind,$at,$result) ON CONFLICT DO NOTHING", new { id, kind, at, result });

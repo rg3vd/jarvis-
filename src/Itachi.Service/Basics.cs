@@ -61,7 +61,7 @@ public static class Web
         ConnectCallback = async (ctx, c) =>
         {
             var all = await Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, c); var ok = all.Where(Public).ToArray();
-            if (ok.Length == 0) throw new HttpRequestException("That address points inside a private network, so I won't open it.");
+            if (ok.Length == 0) throw new HttpRequestException("Ця адреса вказує на приватну мережу, тому я її не відкриваю.");
             var s = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
             try { await s.ConnectAsync(ok, ctx.DnsEndPoint.Port, c); return new System.Net.Sockets.NetworkStream(s, true); } catch { s.Dispose(); throw; }
         },
@@ -75,12 +75,12 @@ public static class Web
 
     public static async Task<byte[]> Bytes(string url, int max = 4_000_000, CancellationToken c = default)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) throw new ArgumentException("Not a web address.");
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) throw new ArgumentException("Це не веб-адреса.");
         var r = await Http.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, c); // a busy server says how long to wait, and is left alone for that long
         for (int i = 0; i < 2 && r.StatusCode == HttpStatusCode.TooManyRequests && (r.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(1 + i)) is var rest && rest < TimeSpan.FromSeconds(7); i++) { r.Dispose(); await Task.Delay(rest + TimeSpan.FromMilliseconds(200), c); r = await Http.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, c); }
         using var _ = r; r.EnsureSuccessStatusCode();
         using var s = await r.Content.ReadAsStreamAsync(c); using var m = new MemoryStream(); var b = new byte[16384]; int n;
-        while ((n = await s.ReadAsync(b, c)) > 0) { m.Write(b, 0, n); if (m.Length > max) throw new InvalidDataException("That page is too large."); }
+        while ((n = await s.ReadAsync(b, c)) > 0) { m.Write(b, 0, n); if (m.Length > max) throw new InvalidDataException("Ця сторінка занадто велика."); }
         return m.ToArray();
     }
     public static async Task<string> Text(string url, int max = 2_000_000, CancellationToken c = default) => Encoding.UTF8.GetString(await Bytes(url, max, c));

@@ -150,5 +150,28 @@ static class Schema
         CREATE TABLE reminders(id TEXT PRIMARY KEY, at INTEGER NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE INDEX ix_reminders_state ON reminders(state, at);
         """,
+        """
+        CREATE TABLE missions(id TEXT PRIMARY KEY, title TEXT NOT NULL, goal REAL, currency TEXT NOT NULL, target INTEGER, status TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE TABLE piggy_entries(id TEXT PRIMARY KEY, mission TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE, amount REAL NOT NULL, kind TEXT NOT NULL, note TEXT, at INTEGER NOT NULL, created INTEGER NOT NULL);
+        CREATE INDEX ix_piggy_mission_at ON piggy_entries(mission, at);
+        CREATE TABLE intents(id TEXT PRIMARY KEY, text TEXT NOT NULL, mission TEXT REFERENCES missions(id) ON DELETE SET NULL, next_step TEXT, last_error TEXT, status TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE INDEX ix_intents_status ON intents(status, updated);
+        """,
+        """
+        CREATE TABLE challenges(id TEXT PRIMARY KEY, mission TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE, title TEXT NOT NULL, starts INTEGER NOT NULL, ends INTEGER NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE TABLE checklist_items(mission TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE, item_key TEXT NOT NULL, done INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(mission, item_key));
+        """,
+        """
+        CREATE TABLE shop_offers(id TEXT PRIMARY KEY, store TEXT NOT NULL, title TEXT NOT NULL, price REAL NOT NULL, currency TEXT NOT NULL, url TEXT, city TEXT, observed_at INTEGER NOT NULL, created INTEGER NOT NULL, note TEXT);
+        CREATE INDEX ix_offers_observed ON shop_offers(observed_at);
+        CREATE TABLE bundles(id TEXT PRIMARY KEY, mission TEXT REFERENCES missions(id) ON DELETE CASCADE, name TEXT NOT NULL, price REAL NOT NULL, currency TEXT NOT NULL, includes TEXT NOT NULL, store TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        """,
+        """
+        CREATE TABLE decisions(id TEXT PRIMARY KEY, title TEXT NOT NULL, score REAL NOT NULL, verdict TEXT NOT NULL, cost REAL, currency TEXT NOT NULL, created INTEGER NOT NULL);
+        CREATE TABLE disk_watch(at INTEGER PRIMARY KEY, free_gb REAL NOT NULL);
+        """,
+        """
+        CREATE TABLE overnight_jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, result TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        """,
     ];
 }

@@ -78,7 +78,57 @@ public class ServiceTests : IDisposable
     [Fact] public async Task Reasoning_is_deep_only_when_the_request_needs_it()
     {
         Assert.False(Assistant.NeedsDepth("what's the capital of France")); Assert.False(Assistant.NeedsDepth("tell me a joke about compilers")); Assert.True(Assistant.NeedsDepth("compare the trade-offs of three GPUs for local AI and plan a video"));
+        Assert.False(Assistant.NeedsDepth("що таке столиця Франції")); Assert.False(Assistant.NeedsDepth("розкажи жарт про компілятори"));
+        Assert.True(Assistant.NeedsDepth("Знайди 30 магазинів із PlayStation 5, порівняй пропозиції, перевір продавців і склади рейтинг найкращих варіантів"));
+        Assert.True(Assistant.WantsResearch("Знайди до 30 магазинів в Україні, порівняй ціни і склади рейтинг")); Assert.True(Assistant.WantsResearch("досліди тему локальних моделей"));
+        Assert.False(Assistant.WantsResearch("відкрий калькулятор")); Assert.False(Assistant.WantsResearch("який сьогодні день"));
         _mind.Say("A short one."); var r = await Ask("tell me a joke about compilers"); Assert.False(r.Deep); Assert.False(_mind.LastDeep); _mind.Say("The middle one."); r = await Ask("analyze and compare three ways to light my desk for filming"); Assert.True(r.Deep); Assert.True(_mind.LastDeep);
+    }
+
+    [Fact] public async Task Piggy_voice_commands_create_deposit_and_show_the_bank()
+    {
+        var created = await Ask("нова місія PlayStation 5 на 30000"); Assert.Contains("створено", created.Text); var m = Assert.Single(k.Missions.All()); Assert.Equal(30000, m.Goal);
+        var dep = await Ask("поклав 500 на PS5"); Assert.Contains("500", dep.Text); Assert.Equal("piggy", dep.Scene?.Mode); Assert.Equal(500, k.Missions.Saved(m.Id)); Assert.Equal(0, _mind.Calls);
+        var st = await Ask("стан скарбнички на PS5"); Assert.Contains("30000", st.Text); Assert.Equal("piggy", st.Scene?.Mode);
+        var ch = await Ask("почати no-spend на 7 днів"); Assert.Contains("No-Spend почато", ch.Text); Assert.Single(k.Missions.Challenges(m.Id));
+    }
+
+    [Fact] public async Task Shop_commands_observe_radar_deals_and_history()
+    {
+        k.Shops.Observe("Rozetka", "PlayStation 5", 24999, city: "Суми", observedAt: _clock.Now.AddDays(-7));
+        var obs = await Ask("ціна PS5 у Rozetka 22999"); Assert.Contains("22999", obs.Text); Assert.Equal("shops", obs.Scene?.Mode);
+        var o = Assert.Single(k.Shops.LatestOffers("PlayStation 5")); Assert.Equal(22999, o.Price); Assert.Equal("PlayStation 5", o.Title);
+        var radar = await Ask("магазини PS5 у Сумах"); Assert.Contains("22999", radar.Text); Assert.Equal("shops", radar.Scene?.Mode);
+        var deals = await Ask("акції на PS5"); Assert.Contains("8%", deals.Text);
+        var history = await Ask("історія цін PS5"); Assert.Contains("24999", history.Text);
+        Assert.Equal(0, _mind.Calls);
+    }
+
+    [Fact] public async Task Decision_and_autonomy_voice_commands()
+    {
+        var m = k.Missions.Create("PlayStation 5", 30000); k.Missions.Deposit(m.Id, 5000);
+        var dec = await Ask("чи варто купити PS5 за 24000"); Assert.Contains("66/100", dec.Text); Assert.Equal("decision", dec.Scene?.Mode); Assert.Single(k.Decisions.Recent());
+        var sim = await Ask("що буде якщо купити PS5 за 24000"); Assert.Contains("Купити зараз", sim.Text); Assert.Equal("decision", sim.Scene?.Mode);
+        var aut = await Ask("категорія видалення питай"); Assert.Contains("delete", aut.Text); Assert.Equal("ask", k.Guardian.CategoryLevel("files.delete"));
+        var prob = await Ask("прогноз проблем"); Assert.False(string.IsNullOrWhiteSpace(prob.Text));
+        Assert.Equal(0, _mind.Calls);
+    }
+
+    [Fact] public async Task Overnight_multiagent_and_systemmap()
+    {
+        var sm = await Ask("карта системи"); Assert.Equal("systemmap", sm.Scene?.Mode); Assert.Contains("модулів", sm.Text);
+        Assert.Contains(k.SystemMap(), m => m.Name == "Guardian");
+        _mind.Say("""{"tasks":[{"title":"Дослідити ціни PS5 у магазинах","agent":"cloud","reason":"публічні ціни"},{"title":"Прочитати мій файл бюджету","agent":"cloud","reason":"файл користувача"}]}""");
+        var plan = await MultiAgent.PlanAsync(k, "Збери ціни PS5 і прочитай мій бюджетний файл", default);
+        Assert.Equal(["cloud", "local"], plan.Select(p => p.Agent).ToArray());
+        var enq = await Ask("відклади на ніч дослідження цін PS5"); Assert.Contains("Нічне завдання додано", enq.Text); Assert.Single(k.Overnight.Pending());
+        Assert.Equal(0, await OvernightRunner.RunDueAsync(k, default));
+        k.Settings.Set("overnight.enabled", "true", Origin.Owner);
+        Assert.Equal(0, await OvernightRunner.RunDueAsync(k, default)); // daytime in the fake clock
+        _clock.Advance(TimeSpan.FromHours(8).Add(TimeSpan.FromMinutes(30))); // 23:40 — night
+        _mind.Fails = true;
+        Assert.Equal(1, await OvernightRunner.RunDueAsync(k, default));
+        var job = Assert.Single(k.Overnight.All()); Assert.Equal("failed", job.Status);
     }
 
     [Fact] public async Task The_model_acts_through_tools_and_several_steps()

@@ -31,6 +31,9 @@ public class PhoneTests : IDisposable
         var raw = await (await Http(HttpMethod.Get, "/v1/snapshot", _box.Phone)).Content.ReadAsStringAsync(); Assert.DoesNotContain("Film", raw);
         var item = new { id = Guid.NewGuid().ToString(), kind = "task", text = "buy batteries tomorrow", at = 1 }; FromPhone(item); await n.SyncAll(true); FromPhone(item); await n.SyncAll(true); Assert.Single(k.Work.All(), t => t.Title == "Buy batteries"); Assert.Contains(k.Work.All(), t => t.Title == "Buy batteries" && t.Due != null);
         FromPhone(new { id = Guid.NewGuid().ToString(), kind = "done", task = k.Work.All().First(t => t.Title == "Film the intro").Id }); await n.SyncAll(true); Assert.DoesNotContain(k.Work.All(), t => t.Title == "Film the intro"); Assert.Contains("Buy batteries", FromPhone(null));
+        FromPhone(new { id = Guid.NewGuid().ToString(), kind = "ask", text = "what time is it" }); await n.SyncAll(true);
+        Assert.Contains(k.Db.Query("SELECT result FROM inbox", null, r => r.StrN("result") ?? ""), x => x.Contains(":"));
+        Assert.Contains("Piggy", FromPhone(null));
     }
 
     [Fact] public async Task Strangers_and_wrong_roles_are_turned_away()

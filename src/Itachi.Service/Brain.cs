@@ -59,11 +59,11 @@ public sealed class LocalMind(Settings settings) : IMind, IDisposable
 
     public async Task Ready(CancellationToken c)
     {
-        if (Suspended is { } why) throw new InvalidOperationException($"I've handed the graphics card back because {why}. Ask me again afterwards.");
+        if (Suspended is { } why) throw new InvalidOperationException($"Я звільнив відеокарту, бо {why}. Спробуйте пізніше.");
         await _gate.WaitAsync(c);
         try
         {
-            Volatile.Write(ref _used, Environment.TickCount64); if (Running) return; if (!Available) throw new InvalidOperationException("The local model isn't installed."); Starting = true; Loading?.Invoke();
+            Volatile.Write(ref _used, Environment.TickCount64); if (Running) return; if (!Available) throw new InvalidOperationException("Локальну модель не встановлено."); Starting = true; Loading?.Invoke();
             var l = new TcpListener(System.Net.IPAddress.Loopback, 0); l.Start(); _port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port; l.Stop(); var w = Stopwatch.StartNew();
             var i = new ProcessStartInfo(Exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(Exe)!, RedirectStandardError = true, RedirectStandardOutput = true };
             foreach (var a in new[] { "-m", Model, "-ngl", "99", "-c", ((int)settings.Number("mind.context", 16384)).ToString(), "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-np", "1", "--cache-ram", "0", "--sleep-idle-seconds", ((int)Profile.Sleep(settings)).ToString(), "--host", "127.0.0.1", "--port", _port.ToString(), "--jinja", "--no-webui" }) i.ArgumentList.Add(a);
@@ -71,11 +71,11 @@ public sealed class LocalMind(Settings settings) : IMind, IDisposable
             _p = Process.Start(i)!; Leash.Hold(_p); _p.PriorityClass = ProcessPriorityClass.BelowNormal; _p.ErrorDataReceived += (_, _) => { }; _p.OutputDataReceived += (_, _) => { }; _p.BeginErrorReadLine(); _p.BeginOutputReadLine();
             while (w.Elapsed < TimeSpan.FromMinutes(4))
             {
-                c.ThrowIfCancellationRequested(); if (_p.HasExited) throw new InvalidOperationException($"The local model stopped while loading (code {_p.ExitCode}).");
+                c.ThrowIfCancellationRequested(); if (_p.HasExited) throw new InvalidOperationException($"Локальна модель зупинилася під час завантаження (код {_p.ExitCode}).");
                 try { if ((await _http.GetAsync($"http://127.0.0.1:{_port}/health", c)).IsSuccessStatusCode) { LoadMs = w.Elapsed.TotalMilliseconds; Log.Info($"local model ready in {LoadMs:0} ms"); return; } } catch (HttpRequestException) { }
                 await Task.Delay(150, c);
             }
-            Stop(); throw new TimeoutException("The local model took too long to load.");
+            Stop(); throw new TimeoutException("Локальна модель завантажувалася занадто довго.");
         }
         finally { Starting = false; _gate.Release(); }
     }
@@ -93,7 +93,7 @@ public sealed class LocalMind(Settings settings) : IMind, IDisposable
         if (schema != null) body["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = schema.DeepClone() } };
         using var q = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{_port}/v1/chat/completions") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") }; q.Headers.Authorization = new("Bearer", _key);
         using var r = await _http.SendAsync(q, c); var d = await r.Content.ReadFromJsonAsync<JsonElement>(c);
-        if (!r.IsSuccessStatusCode) throw new InvalidOperationException("The local model refused the request: " + (d.TryGetProperty("error", out var e) ? e.Str("message") : r.StatusCode.ToString()));
+        if (!r.IsSuccessStatusCode) throw new InvalidOperationException("Локальна модель відхилила запит: " + (d.TryGetProperty("error", out var e) ? e.Str("message") : r.StatusCode.ToString()));
         Volatile.Write(ref _used, Environment.TickCount64); return d;
     }
 
@@ -160,7 +160,7 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
             // Once something has been done, starting over with another model could do it twice.
             catch (Exception e) when (!acted) { Log.Info($"{m.Id} could not answer: {e.Message}"); last = e; }
         }
-        throw last ?? new InvalidOperationException("No thinking model is available right now.");
+        throw last ?? new InvalidOperationException("Зараз жодна мисляча модель не доступна.");
     }
 
     /// <summary>Asks for data in an exact shape. Used for extraction, where the answer is checked by code afterwards.</summary>
@@ -177,6 +177,6 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
             }
             catch (OperationCanceledException) when (c.IsCancellationRequested) { throw; }
             catch (Exception e) { Log.Info($"{m.Id} could not extract: {e.Message}"); last = e; }
-        throw last ?? new InvalidOperationException("No thinking model is available right now.");
+        throw last ?? new InvalidOperationException("Зараз жодна мисляча модель не доступна.");
     }
 }

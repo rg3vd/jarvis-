@@ -5,16 +5,24 @@
     <ApplicationIcon>..\..\assets\itachi.ico</ApplicationIcon>
     <RootNamespace>Itachi.Spatial</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UseWPF>true</UseWPF>
+    <DefineConstants>$(DefineConstants);SPATIAL_HOST</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Vortice.Direct3D11" Version="3.*" />
     <PackageReference Include="Vortice.Direct2D1" Version="3.*" />
     <PackageReference Include="Vortice.D3DCompiler" Version="3.*" />
     <PackageReference Include="Vortice.XAudio2" Version="3.*" />
+    <PackageReference Include="QRCoder" Version="1.*" />
     <EmbeddedResource Include="Fx.hlsl" LogicalName="Fx.hlsl" />
+    <Resource Include="..\..\assets\fonts\Anek.ttf" Link="Anek.ttf" />
     <Compile Include="..\Itachi.Shell\Interop\Native.cs" Link="Shared\Native.cs" />
     <Compile Include="..\Itachi.Shell\Render\Gpu.cs" Link="Shared\Gpu.cs" />
     <Compile Include="..\Itachi.Shell\Render\OverlayWindow.cs" Link="Shared\OverlayWindow.cs" />
+    <Compile Include="..\Itachi.Control\Kit.cs" Link="Settings\Kit.cs" />
+    <Compile Include="..\Itachi.Control\Program.cs" Link="Settings\Program.cs" />
+    <Compile Include="..\Itachi.Control\Setup.cs" Link="Settings\Setup.cs" />
     <ProjectReference Include="..\Itachi.Core\Itachi.Core.csproj" />
+    <Using Include="System.IO" />
   </ItemGroup>
 </Project>

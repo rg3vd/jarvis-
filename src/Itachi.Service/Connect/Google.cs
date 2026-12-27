@@ -24,7 +24,7 @@ public sealed class GoogleAccount(Kernel k, string? test = null)
     string Root(string host) => test ?? "https://" + host;
     string[] Wanted => k.Settings.Flag("google.drafts") ? [Mail, Compose, Cal, DriveMeta, OwnFiles, Tube] : [Mail, Cal, DriveMeta, OwnFiles, Tube];
     public bool Has(string scope) => (k.Secrets.Get("google.scopes") ?? "").Split(' ').Contains(scope);
-    public string? Missing(string scope) => !k.Secrets.Has("google.client") ? "Needs your Google client ID. See docs/INTEGRATIONS.md." : !k.Secrets.Has("google.refresh") ? "Needs you to sign in to Google." : !Has(scope) ? "This permission wasn't granted at sign-in." : null;
+    public string? Missing(string scope) => !k.Secrets.Has("google.client") ? "Потрібен Google client ID. Див. docs/INTEGRATIONS.md." : !k.Secrets.Has("google.refresh") ? "Потрібно увійти в Google." : !Has(scope) ? "Цей дозвіл не надано під час входу." : null;
 
     /// <summary>Opens the browser for consent and waits for Google to come back. Returns what was granted.</summary>
     public async Task<string[]> SignIn(Action<string> open, CancellationToken c)
@@ -83,9 +83,9 @@ public sealed class GoogleAccount(Kernel k, string? test = null)
 public sealed class GoogleCalendar(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
 {
     List<(string Title, DateTimeOffset At, DateTimeOffset End, bool AllDay)> _events = [];
-    public override string Id => "calendar"; public override string Name => "Google Calendar"; public override TimeSpan Every => TimeSpan.FromMinutes(10);
+    public override string Id => "calendar"; public override string Name => "Google Календар"; public override TimeSpan Every => TimeSpan.FromMinutes(10);
     public override string? Missing() => g.Missing(GoogleAccount.Cal);
-    public override (string, string)[] Abilities => [("plan around your events", "calendar.readonly")];
+    public override (string, string)[] Abilities => [("планувати навколо ваших подій", "calendar.readonly")];
     public override async Task<string> Sync(CancellationToken c)
     {
         var from = K.Clock.Now.LocalDateTime.Date; var found = new List<(string, DateTimeOffset, DateTimeOffset, bool)>(); var busy = new List<Core.Planning.Span>(); string? page = null;
@@ -112,9 +112,9 @@ public sealed class GoogleCalendar(Kernel k, GoogleAccount g) : Connector(k), IG
 
 public sealed class Drive(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
 {
-    public override string Id => "drive"; public override string Name => "Google Drive"; public override TimeSpan Every => TimeSpan.FromHours(2);
+    public override string Id => "drive"; public override string Name => "Google Диск"; public override TimeSpan Every => TimeSpan.FromHours(2);
     public override string? Missing() => g.Missing(GoogleAccount.DriveMeta);
-    public override (string, string)[] Abilities => [("find files by name; contents are not read", "drive.metadata.readonly")];
+    public override (string, string)[] Abilities => [("шукати файли за назвою; вміст не читається", "drive.metadata.readonly")];
     Task<JsonElement> Find(string q, int n, CancellationToken c) => g.Call(Id, Name, HttpMethod.Get, "www.googleapis.com", "/drive/v3/files?" + GoogleAccount.Query(new() { ["q"] = q, ["pageSize"] = n.ToString(), ["orderBy"] = "modifiedTime desc", ["fields"] = "files(id,name,mimeType,modifiedTime,webViewLink)" }), null, c);
     public override async Task<string> Sync(CancellationToken c) => (await Find("trashed=false", 1, c)).GetProperty("files").GetArrayLength() == 0 ? "Connected; no files." : "File names can be searched.";
     public IEnumerable<Tool> Tools()
@@ -130,9 +130,9 @@ public sealed class Drive(Kernel k, GoogleAccount g) : Connector(k), IGivesTools
 /// <summary>Keeps one spreadsheet of its own with the sponsorship record. The permission covers only files ITACHI created.</summary>
 public sealed class Sheets(Kernel k, GoogleAccount g) : Connector(k)
 {
-    public override string Id => "sheets"; public override string Name => "Google Sheets"; public override TimeSpan Every => TimeSpan.FromHours(1);
-    public override (string, string)[] Abilities => [("keep a sponsorship sheet that ITACHI created; no other sheet is visible to it", "drive.file")];
-    public override string? Missing() => g.Missing(GoogleAccount.OwnFiles) ?? (K.Settings.Flag("sheets.sponsorships") ? null : "Off. Turn on “sheets.sponsorships” to keep a sponsorship sheet.");
+    public override string Id => "sheets"; public override string Name => "Google Таблиці"; public override TimeSpan Every => TimeSpan.FromHours(1);
+    public override (string, string)[] Abilities => [("вести таблицю спонсорств, створену ITACHI; інші таблиці не видно", "drive.file")];
+    public override string? Missing() => g.Missing(GoogleAccount.OwnFiles) ?? (K.Settings.Flag("sheets.sponsorships") ? null : "Вимкнено. Увімкніть «Вести таблицю спонсорств», щоб використовувати.");
     public override async Task<string> Sync(CancellationToken c)
     {
         var id = K.Settings.Get("sheets.id", "");
@@ -154,7 +154,7 @@ public sealed class YouTube(Kernel k, GoogleAccount g) : Connector(k), IGivesToo
     string _now = "";
     public override string Id => "youtube"; public override string Name => "YouTube"; public override TimeSpan Every => TimeSpan.FromHours(3);
     public override string? Missing() => g.Missing(GoogleAccount.Tube);
-    public override (string, string)[] Abilities => [("read your channel's public counts and recent uploads", "youtube.readonly")];
+    public override (string, string)[] Abilities => [("читати публічну статистику каналу та нові відео", "youtube.readonly")];
     Task<JsonElement> Get(string p, CancellationToken c) => g.Call(Id, Name, HttpMethod.Get, "www.googleapis.com", "/youtube/v3/" + p, null, c);
     public override async Task<string> Sync(CancellationToken c)
     {
@@ -177,8 +177,8 @@ public sealed class GitHub(Kernel k, string? test = null) : Connector(k), IGives
 {
     string _now = "";
     public override string Id => "github"; public override string Name => "GitHub";
-    public override (string, string)[] Abilities => [("see issues and pull requests assigned to you", "fine-grained token, read-only")];
-    public override string? Missing() => K.Secrets.Has("github") ? null : "Needs a read-only GitHub token.";
+    public override (string, string)[] Abilities => [("переглядати призначені вам issues та pull requests", "fine-grained токен, лише читання")];
+    public override string? Missing() => K.Secrets.Has("github") ? null : "Потрібен GitHub-токен лише для читання.";
     Task<JsonElement> Get(string p, CancellationToken c) { K.Usage.Add(Id); return Api.Call(Name, HttpMethod.Get, (test ?? "https://api.github.com") + p, K.Secrets.Get("github"), null, c); }
     public override async Task<string> Sync(CancellationToken c)
     {

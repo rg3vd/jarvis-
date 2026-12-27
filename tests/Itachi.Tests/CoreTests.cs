@@ -11,12 +11,12 @@ public sealed class Rig : IDisposable
 {
     public FakeClock Clock = new(Local(new DateTime(2026, 12, 18, 15, 10, 0)));
     public string File = Path.Combine(Path.GetTempPath(), "itachi-test-" + Guid.NewGuid().ToString("n"), "t.db");
-    public Db Db = null!; public EventLog Events = null!; public Settings Settings = null!; public Memory Memory = null!; public Work Work = null!; public GuardianService Guardian = null!; public Attention Attention = null!;
+    public Db Db = null!; public EventLog Events = null!; public Settings Settings = null!; public Memory Memory = null!; public Work Work = null!; public Missions Missions = null!; public Shops Shops = null!; public OvernightQueue Overnight = null!; public GuardianService Guardian = null!; public Attention Attention = null!;
     static DateTimeOffset Local(DateTime d) => new(d, TimeZoneInfo.Local.GetUtcOffset(d));
     public Rig() => Open();
     public void Open()
     {
-        Db = new(File); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Guardian = new(Db, Events, Settings, Clock); Attention = new(Db, Settings, Clock);
+        Db = new(File); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Missions = new(Db, Events, Clock); Shops = new(Db, Events, Clock); Overnight = new(Db, Events, Clock); Guardian = new(Db, Events, Settings, Clock); Attention = new(Db, Settings, Clock);
     }
     public void Restart() { Db.Dispose(); Open(); }
     public Plan Plan(params Core.Planning.Span[] busy) => Planner.Make(Clock.Now, Work.All(), Work.Deps(), new(Routine.From(Settings), busy));
@@ -124,6 +124,24 @@ public class GuardianTests
         Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("mail.send", Origin.Model, send), a.Id).Verdict);
         var b = r.Guardian.Request(Ask("mail.send", Origin.Model, send), "Send", "why"); r.Guardian.Decide(b.Id, true, Origin.Owner); r.Clock.Advance(TimeSpan.FromMinutes(11));
         Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("mail.send", Origin.Model, send), b.Id).Verdict);
+    }
+
+    [Fact] public void Category_autonomy_levels_gate_model_actions_only()
+    {
+        using var r = new Rig();
+        Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask("memory.write", Origin.Model)).Verdict);
+        r.Guardian.SetCategoryLevel("organize", "ask", Origin.Owner);
+        Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("memory.write", Origin.Model)).Verdict);
+        Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask("memory.write", Origin.Owner)).Verdict);
+        r.Guardian.SetCategoryLevel("organize", "never", Origin.Owner);
+        Assert.Equal(Verdict.Deny, r.Guardian.Evaluate(Ask("memory.write", Origin.Model)).Verdict);
+        Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask("memory.write", Origin.Owner)).Verdict);
+        r.Guardian.SetCategoryLevel("organize", "auto", Origin.Owner);
+        Assert.Equal(Verdict.Allow, r.Guardian.Evaluate(Ask("files.write", Origin.Model)).Verdict);
+        r.Guardian.SetCategoryLevel("delete", "auto", Origin.Owner);
+        Assert.Equal(Verdict.Ask, r.Guardian.Evaluate(Ask("files.delete", Origin.Model)).Verdict);
+        Assert.Throws<UnauthorizedAccessException>(() => r.Guardian.SetCategoryLevel("organize", "ask", Origin.Model));
+        Assert.Throws<ArgumentException>(() => r.Guardian.SetCategoryLevel("bogus", "ask", Origin.Owner));
     }
 
     [Fact] public void Standing_permission_is_scoped_and_does_not_cover_tainted_plans()
@@ -336,5 +354,182 @@ public class SceneTests
         Assert.Contains("Nothing is on my list yet", b.Start(r.Plan(), [], null, null).Spoken);
         r.Work.StartVideo("Rushed", r.At(19, 17), sponsored: true); var p = r.Plan(); var issues = new Predictor(r.Memory).Look(p, [], [], new());
         var s = b.Start(p, issues, null, null); Assert.StartsWith("Good afternoon, sir.", s.Spoken); Assert.Contains("Rushed", s.Spoken); Assert.True(s.Serious); s.Scene.Checked(Path.GetTempPath());
+    }
+}
+
+public class MissionPiggyTests
+{
+    [Fact] public void Saving_progress_survives_restart_and_funds_the_goal()
+    {
+        using var r = new Rig(); var m = r.Missions.Create("PlayStation 5", 30000, "UAH", r.Clock.Now.AddDays(70));
+        r.Missions.Deposit(m.Id, 5000); r.Missions.Deposit(m.Id, 2000, "bonus", "подарунок");
+        var p = r.Missions.Progress(m.Id); Assert.Equal(7000, p.Saved); Assert.Equal(23000, p.Remaining); Assert.Equal(23.333, p.Percent, 3); Assert.Equal(2, p.Level); Assert.Equal(7000, p.Xp);
+        Assert.Throws<ArgumentException>(() => r.Missions.Deposit(m.Id, -5));
+        r.Restart();
+        Assert.Equal(7000, r.Missions.Progress(m.Id).Saved);
+        r.Missions.Deposit(m.Id, 23000);
+        Assert.Equal("done", r.Missions.Get(m.Id)!.Status);
+        Assert.Contains("saved-100", r.Missions.Achievements(m.Id)); Assert.Contains("funded", r.Missions.Achievements(m.Id));
+        Assert.Equal(3, r.Missions.Entries(m.Id).Count);
+    }
+
+    [Fact] public void What_if_coach_and_streak_are_plain_arithmetic()
+    {
+        var from = new DateTimeOffset(2026, 12, 18, 15, 10, 0, TimeSpan.Zero);
+        Assert.Equal(from.AddDays(28), PiggyMath.ProjectedDate(10000, 30000, 5000, from));
+        Assert.Equal(5000, PiggyMath.WeeklyNeeded(10000, 30000, from.AddDays(28), from));
+        Assert.Null(PiggyMath.ProjectedDate(10000, 30000, 0, from));
+        Assert.Equal(3, PiggyMath.StreakDays([from, from.AddDays(-1), from.AddDays(-2), from.AddDays(-5)], from));
+        Assert.Equal(1, PiggyMath.StreakDays([from, from.AddDays(-2)], from));
+        Assert.Equal(0, PiggyMath.StreakDays([from.AddDays(-3)], from));
+    }
+
+    [Fact] public void Open_intent_resumes_after_restart_with_next_step_and_error()
+    {
+        using var r = new Rig(); var m = r.Missions.Create("PlayStation 5", 30000);
+        r.Missions.Deposit(m.Id, 4000, at: r.At(18, 12)); r.Missions.Deposit(m.Id, 4000, at: r.At(17, 12)); r.Missions.Deposit(m.Id, 4000, at: r.At(16, 12));
+        Assert.Equal(3, r.Missions.Streak(m.Id)); Assert.Equal(12000, r.Missions.Saved(m.Id));
+        var i = r.Missions.AddIntent("Купити PS5: вибрати магазин у Сумах", m.Id, "Порівняти ціни");
+        r.Missions.Checkpoint(i.Id, "Перевірити гарантію", "ціна в одного магазину не підтвердилась");
+        r.Restart();
+        var open = Assert.Single(r.Missions.OpenIntents());
+        Assert.Equal("Перевірити гарантію", open.NextStep); Assert.Equal("ціна в одного магазину не підтвердилась", open.LastError); Assert.Equal(m.Id, open.Mission);
+        r.Missions.CloseIntent(i.Id); Assert.Empty(r.Missions.OpenIntents());
+    }
+
+    [Fact] public void NoSpend_challenge_counts_clean_days_and_spending_breaks_it()
+    {
+        using var r = new Rig(); var m = r.Missions.Create("PlayStation 5", 30000);
+        r.Missions.Deposit(m.Id, -200, "spent", "стара витрата", at: r.Clock.Now.AddDays(-1)); // before the challenge: does not count
+        var c = r.Missions.StartNoSpend(m.Id, 7);
+        var clean = r.Missions.NoSpendProgressOf(c.Id);
+        Assert.Equal(1, clean.ElapsedDays); Assert.Equal(1, clean.CleanDays); Assert.False(clean.Broke);
+        r.Missions.Deposit(m.Id, -300, "spent", "гра");
+        var broke = r.Missions.NoSpendProgressOf(c.Id);
+        Assert.True(broke.Broke); Assert.Equal(0, broke.CleanDays);
+        r.Missions.EndChallenge(c.Id, false); Assert.Equal("gave_up", r.Missions.Challenges(m.Id)[0].Status);
+    }
+
+    [Fact] public void Purchase_checklist_defaults_open_and_ticks_persist()
+    {
+        using var r = new Rig(); var m = r.Missions.Create("PlayStation 5", 30000);
+        var items = r.Missions.Checklist(m.Id);
+        Assert.Equal(8, items.Count); Assert.All(items, x => Assert.False(x.Done));
+        r.Missions.SetChecklist(m.Id, "warranty", true);
+        r.Restart();
+        var after = r.Missions.Checklist(m.Id);
+        Assert.Single(after, x => x.Done && x.Key == "warranty");
+        Assert.Throws<ArgumentException>(() => r.Missions.SetChecklist(m.Id, "bogus", true));
+    }
+
+    [Fact] public void Morning_briefing_mentions_the_piggy_bank()
+    {
+        using var r = new Rig(); var m = r.Missions.Create("PlayStation 5", 30000);
+        r.Missions.Deposit(m.Id, 6000); r.Missions.Deposit(m.Id, 4000);
+        var b = new Briefer(r.Settings, r.Db, r.Clock, r.Missions);
+        var brief = b.Start(r.Plan(), [], null, null);
+        Assert.Contains("Скарбничка «PlayStation 5»", brief.Spoken); Assert.Contains("10000", brief.Spoken); Assert.Contains("33%", brief.Spoken);
+    }
+}
+
+public class ShopRadarTests
+{
+    [Fact] public void Latest_best_history_and_deals_follow_observations()
+    {
+        using var r = new Rig();
+        r.Shops.Observe("Rozetka", "PlayStation 5", 24999, city: "Суми", observedAt: r.At(11, 10));
+        r.Shops.Observe("MOYO", "PlayStation 5", 25999, city: "Суми", observedAt: r.At(11, 11));
+        r.Shops.Observe("Rozetka", "PlayStation 5", 22999, city: "Суми", observedAt: r.At(18, 10));
+        Assert.Equal(2, r.Shops.LatestOffers("PlayStation 5", "Суми").Count);
+        var best = r.Shops.BestNow("PlayStation 5", "Суми"); Assert.Equal("Rozetka", best!.Store); Assert.Equal(22999, best.Price);
+        Assert.Null(r.Shops.BestNow("PlayStation 5", "Київ"));
+        var history = r.Shops.PriceHistory("PlayStation 5", "Rozetka");
+        Assert.Equal([24999.0, 22999.0], history.Select(x => x.Price).ToArray());
+        var stats = r.Shops.Stats("PlayStation 5", "Rozetka"); Assert.Equal(2, stats!.Observations); Assert.Equal(-8.0, stats.ChangePercent, 1);
+        var deal = Assert.Single(r.Shops.FindDeals("PlayStation 5", "Суми")); Assert.Equal("Rozetka", deal.Offer.Store); Assert.Equal(8.0, deal.DropPercent, 1);
+        Assert.Equal("good_time", r.Shops.BestMoment("PlayStation 5", "Суми").Verdict);
+        r.Restart(); Assert.Equal(22999, r.Shops.BestNow("PlayStation 5", "Суми")!.Price);
+    }
+
+    [Fact] public void Best_moment_is_honest_with_little_data_and_bundles_compare()
+    {
+        using var r = new Rig();
+        r.Shops.Observe("Rozetka", "PlayStation 5", 24999);
+        Assert.Equal("insufficient_data", r.Shops.BestMoment("PlayStation 5").Verdict);
+        Assert.Equal("no_data", r.Shops.BestMoment("Xbox Series X").Verdict);
+        var m = r.Missions.Create("PlayStation 5", 30000);
+        r.Shops.AddBundle("Slim Disc", 24000, ["PlayStation 5", "DualSense"], m.Id, store: "Rozetka");
+        r.Shops.AddBundle("Slim Disc + гра", 26500, ["PlayStation 5", "DualSense", "гра FC 26"], m.Id);
+        var comps = r.Shops.CompareBundles(m.Id);
+        Assert.Equal(2, comps.Count); Assert.Empty(comps[0].ExtrasVsCheapest); Assert.Equal(0, comps[0].ExtraCostVsCheapest);
+        Assert.Equal(["гра FC 26"], comps[1].ExtrasVsCheapest); Assert.Equal(2500, comps[1].ExtraCostVsCheapest);
+        Assert.Equal("Slim Disc", r.Shops.BestBundleForBudget(m.Id, 25000)!.Name);
+        Assert.Equal("Slim Disc + гра", r.Shops.BestBundleForBudget(m.Id, 27000)!.Name);
+        Assert.Null(r.Shops.BestBundleForBudget(m.Id, 1000));
+    }
+}
+
+public class DecisionTests
+{
+    static DecisionCase Buy(double? cost = 24000, double? budget = 30000) => new("PlayStation 5", cost, "UAH", budget, true, "PlayStation 5", false, 3, true, null);
+
+    [Fact] public void Engine_weighs_transparently_and_caps_bad_risks()
+    {
+        var good = DecisionEngine.Evaluate(Buy());
+        Assert.Equal(72.25, good.Score, 2); Assert.Equal("recommend", good.Verdict);
+        Assert.Equal(5, good.Factors.Length);
+        var bad = DecisionEngine.Evaluate(Buy(cost: 24000, budget: 20000) with { AdvancesGoal = false, ContradictsGoal = true, Risk1To5 = 5, Reversible = false, DaysToDeadline = 7 });
+        Assert.True(bad.Score <= 34); Assert.Equal("avoid", bad.Verdict);
+        var risky = DecisionEngine.Evaluate(Buy() with { Reversible = false, Risk1To5 = 5 });
+        Assert.True(risky.Score <= 54);
+        var unknownBudget = DecisionEngine.Evaluate(Buy(budget: null));
+        Assert.Equal(50, unknownBudget.Factors.First(f => f.Key == "budget").Score);
+    }
+
+    [Fact] public void Simulator_ranks_the_stated_futures()
+    {
+        var sims = FutureSimulator.Simulate(FutureSimulator.DefaultScenarios(Buy()));
+        Assert.Equal(["now", "wait", "skip"], sims.Select(s => s.Key).ToArray());
+        Assert.True(sims[0].Result.Score > sims[1].Result.Score && sims[1].Result.Score > sims[2].Result.Score);
+    }
+
+    [Fact] public void Watchtower_forecasts_disk_and_repeated_failures()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        var samples = new List<(DateTimeOffset, double)> { (t0, 50), (t0.AddDays(10), 30) };
+        Assert.Equal(t0.AddDays(20), Watchtower.DiskFullAt(samples));
+        Assert.Null(Watchtower.DiskFullAt([(t0, 50), (t0.AddHours(2), 40)]));
+        Assert.Null(Watchtower.DiskFullAt([(t0, 50), (t0.AddDays(10), 50)]));
+        var issues = Watchtower.Issues(samples, [("memory.write", 3, t0), ("app.launch", 1, t0)], t0.AddDays(10));
+        Assert.Contains(issues, x => x.Key == "disk-forecast");
+        Assert.Contains(issues, x => x.Key == "repeat-fail:memory.write");
+        Assert.DoesNotContain(issues, x => x.Key == "repeat-fail:app.launch");
+    }
+
+    [Fact] public void Decisions_are_remembered_and_similar_ones_counted()
+    {
+        using var r = new Rig(); var log = new DecisionLog(r.Db, r.Events, r.Clock);
+        var c = Buy(); log.Record(c, DecisionEngine.Evaluate(c));
+        r.Restart(); var log2 = new DecisionLog(r.Db, r.Events, r.Clock);
+        Assert.Single(log2.Recent()); Assert.Equal(1, log2.CountRecommendedSimilar("PlayStation 5"));
+        Assert.Equal(0, log2.CountRecommendedSimilar("телевізор"));
+    }
+}
+
+public class OvernightQueueTests
+{
+    [Fact] public void Jobs_survive_restart_and_finish_or_cancel_cleanly()
+    {
+        using var r = new Rig();
+        var j = r.Overnight.Enqueue("research", "Ціни PS5", "ціни PS5 по магазинах");
+        Assert.Single(r.Overnight.Pending());
+        Assert.Throws<ArgumentException>(() => r.Overnight.Enqueue("bogus", "x", "x"));
+        r.Restart();
+        var pending = Assert.Single(r.Overnight.Pending()); Assert.Equal("Ціни PS5", pending.Title);
+        r.Overnight.Mark(j.Id, "done", "звіт готовий");
+        Assert.Empty(r.Overnight.Pending()); Assert.Equal("звіт готовий", r.Overnight.All()[0].Result);
+        r.Overnight.Enqueue("report", "Ранковий звіт", "");
+        Assert.Equal(1, r.Overnight.CancelPending());
+        Assert.Contains(r.Overnight.All(), j => j.Status == "cancelled" && j.Kind == "report");
     }
 }

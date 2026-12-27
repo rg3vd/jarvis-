@@ -18,9 +18,10 @@ public sealed partial class Assistant
     void Offer(IEnumerable<Choice> c, int at = 0) { _choices = [.. c]; _at = at; _offered = k.Clock.Now; }
     void Did(string what) { lock (_did) { _did.Enqueue((k.Clock.Now, what)); while (_did.Count > 8) _did.Dequeue(); } }
 
-    static readonly Dictionary<string, string> Sites = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly Dictionary<string, string> Sites = new(StringComparer.OrdinalIgnoreCase)
     {
         ["youtube"] = "https://www.youtube.com", ["youtube studio"] = "https://studio.youtube.com", ["yt studio"] = "https://studio.youtube.com", ["gmail"] = "https://mail.google.com", ["mail"] = "https://mail.google.com", ["google"] = "https://www.google.com", ["google drive"] = "https://drive.google.com", ["drive"] = "https://drive.google.com",
+        ["ютуб"] = "https://www.youtube.com", ["гугл"] = "https://www.google.com", ["пошта"] = "https://mail.google.com", ["диск"] = "https://drive.google.com", ["гітхаб"] = "https://github.com", ["чатгпт"] = "https://chatgpt.com", ["клод"] = "https://claude.ai",
         ["google calendar"] = "https://calendar.google.com", ["google docs"] = "https://docs.google.com", ["google sheets"] = "https://sheets.google.com", ["google maps"] = "https://maps.google.com", ["maps"] = "https://maps.google.com", ["github"] = "https://github.com", ["chatgpt"] = "https://chatgpt.com", ["claude"] = "https://claude.ai", ["gemini"] = "https://gemini.google.com",
         ["whatsapp"] = "https://web.whatsapp.com", ["whatsapp web"] = "https://web.whatsapp.com", ["instagram"] = "https://www.instagram.com", ["twitter"] = "https://x.com", ["x"] = "https://x.com", ["facebook"] = "https://www.facebook.com", ["linkedin"] = "https://www.linkedin.com", ["reddit"] = "https://www.reddit.com", ["netflix"] = "https://www.netflix.com", ["spotify"] = "https://open.spotify.com",
         ["amazon"] = "https://www.amazon.in", ["flipkart"] = "https://www.flipkart.com", ["यूट्यूब"] = "https://www.youtube.com", ["जीमेल"] = "https://mail.google.com",

@@ -35,10 +35,10 @@ public sealed partial class HandsService(IPointer? pointer = null)
 
     static void Guard(nint h)
     {
-        if (!InputArmed) throw new InvalidOperationException("Control of windows is off in this copy of ITACHI.");
+        if (!InputArmed) throw new InvalidOperationException("Керування вікнами вимкнено в цій копії ITACHI.");
         var w = Desk.Of(h);
-        if (Desk.Own.Contains(w.Pid)) throw new InvalidOperationException("That's my own window; only you can press things there.");
-        if (w.Path == null) throw new InvalidOperationException("That window runs with higher privileges than mine, so Windows won't let me act on it.");
+        if (Desk.Own.Contains(w.Pid)) throw new InvalidOperationException("Це моє власне вікно; натискати там можете лише ви.");
+        if (w.Path == null) throw new InvalidOperationException("Це вікно працює з вищими правами, тому Windows не дозволяє мені з ним взаємодіяти.");
         if (Protected.Contains(w.App.ToLowerInvariant())) throw new InvalidOperationException($"{Desk.Name(w)} is a protected app, so I leave it to you.");
     }
 
@@ -150,7 +150,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         try
         {
             var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h); IUIAutomationElement? el = null; var search = false;
-            if (window != 0 && !await Desk.Focus(h, c)) return new(false, "I couldn't bring that window to the front.");
+            if (window != 0 && !await Desk.Focus(h, c)) return new(false, "Не вдалося вивести це вікно на передній план.");
             if (field != null) { var (t, _) = await Find(field, h, true, false, c); if (t?.Element == null && await Task.Run(() => Scan(h, "", true, out _, true), c) is { Count: 1 } only) t = only[0]; if (t?.Element == null) return new(false, $"I can't see a field called “{field}”."); if (pointer != null) await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); t.Element!.SetFocus(); await Task.Delay(80, c); search = Regex.IsMatch(t.Name, @"search|find|खोज|ढूँढ", RegexOptions.IgnoreCase); }
             try { el = Uia.Auto.GetFocusedElement(); } catch (COMException) { }
             if (el == null) return new(false, "Nothing is ready to receive text.");
@@ -179,7 +179,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         var names = combo.ToLowerInvariant().Split('+', StringSplitOptions.TrimEntries); var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h);
         if (names.Contains("ctrl") && names.Contains("alt") || names.Contains("win")) return new(false, "I don't press system or approval shortcuts.");
         var vk = names.Select(n => n switch { "ctrl" => 0x11, "shift" => 0x10, "alt" => 0x12, "enter" => 0x0D, "tab" => 9, "esc" => 0x1B, "space" => 0x20, "backspace" => 8, "delete" => 0x2E, "home" => 0x24, "end" => 0x23, "up" => 0x26, "down" => 0x28, "left" => 0x25, "right" => 0x27, "pageup" => 0x21, "plus" => 0xBB, "minus" => 0xBD, "pagedown" => 0x22, [>= 'a' and <= 'z' or >= '0' and <= '9'] => char.ToUpperInvariant(n[0]), ['f', >= '1' and <= '9'] => 0x6F + (n[1] - '0'), _ => throw new ArgumentException($"I don't know the key “{n}”.") }).Select(v => (ushort)v).ToArray();
-        if (window != 0 && !await Desk.Focus(h, c)) return new(false, "I couldn't bring that window to the front.");
+        if (window != 0 && !await Desk.Focus(h, c)) return new(false, "Не вдалося вивести це вікно на передній план.");
         var before = Snapshot(h); var seq = vk.Select(v => Vk(v, false)).Concat(vk.Reverse().Select(v => Vk(v, true))).ToArray(); Win.SendInput((uint)seq.Length, seq, Marshal.SizeOf<Win.INPUT>()); await Task.Delay(250, c);
         return new(true, $"Pressed {combo}.", Snapshot(Win.GetForegroundWindow()) != before, new { combo });
     }
@@ -258,7 +258,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         var q = Match.Norm(app); if (Nick.TryGetValue(q, out var full)) q = full;
         if (Desk.Find(q) is { } up && Match.Score(q, Desk.Name(up)) >= .9) { var ok = await Desk.Focus(up.Handle, c); return new(ok, ok ? $"{Desk.Name(up)} is in front." : $"{Desk.Name(up)} is open, but Windows wouldn't let me bring it forward.", ok, new { up.Title, already = true }); }
         var hits = (await Task.Run(Apps, c)).Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase)).Select(a => (a, s: Match.Score(q, a.Name))).Where(x => x.s >= .74).OrderByDescending(x => x.s).ThenBy(x => x.a.Name.Length).ToList();
-        if (hits.Count == 0) return new(false, $"I can't find an app called {app}.");
+        if (hits.Count == 0) return new(false, $"Не вдалося знайти програму «{app}».");
         var pick = hits[0].a; var was = Desk.All().Select(w => w.Handle).ToHashSet();
         Process.Start(new ProcessStartInfo("explorer.exe", $"shell:AppsFolder\\{pick.Id}") { UseShellExecute = false })?.Dispose();
         for (var w = Stopwatch.StartNew(); w.Elapsed < TimeSpan.FromSeconds(12);)

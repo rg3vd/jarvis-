@@ -21,9 +21,12 @@ public sealed partial class App
     }
     void OpenReview() => Open(new Review(_e, _t, id => id switch
     {
-        "wake" => _wakeOn, "still" => _still, "mute" => _s.Muted, "dim" => _pit.Dim, "deep" => _eye.Deep, "listen" => _eye.State == State.Listening, "speak" => _eye.State == State.Speaking, "work" => _eye.State == State.Thinking && !_eye.Deep,
+        "wake" => _wakeOn, "still" => _still, "mute" => _s.Muted, "dim" => _pit.Dim, "deep" => _eye.Deep, "listen" => _eye.State == State.Listening, "speak" => _eye.State == State.Speaking, "work" => _eye.State == State.Thinking && !_eye.Deep, "settings" => Of("settings") is { Leaving: < 0 },
         _ when id.StartsWith("type.") => (int)_t.Type == id[5] - '0', _ when id.StartsWith("show.") => Of(id[5..]) is { Leaving: < 0 }, _ => false,
     }) { Sounds = _s.Names });
+
+    bool SetOn(string key, string def = "false") => _settings.GetValueOrDefault(key, def).ToLowerInvariant() is "true" or "1" or "on";
+    void OpenSettings() => Itachi.Control.SettingsHost.Open("AI");
 
     /// <summary>The explainer is going away, so its talk stops too.</summary>
     void Unguide() { if (_guiding) { _guiding = false; _cursor = _cursorTo = null; _leaveAt = 0; } if (_online) _ = Send("guide", new { closed = true }); }
@@ -41,25 +44,29 @@ public sealed partial class App
             case "hud.on": Hud(true); break;
             case "dim": _pit.Dim = !_pit.Dim; break;
             case "review": if (Of("review") is { Leaving: < 0 } c) { c.Dismiss(); Rects(); } else OpenReview(); break;
+            case "settings": OpenSettings(); break;
+            case "set.refresh": _ = RefreshSettings(); break;
             case "boot": Boot(); break;
-            case "talk": if (_online) _ = Send("listen"); else return "the core isn't connected"; break;
+            case "talk": if (_online) _ = Send("listen"); else return "ядро не підключено"; break;
             case "type": TypeLine(); break;
             case "stop": CloseAll(false); if (_online) _ = Send("stop"); else _s.Play("warning"); break;
-            case "listen": Demonstrated(State.Listening, "Jarvis, what's left to do today?", ""); if (_eye.State == State.Listening) _s.Play("listen"); break;
-            case "speak": Demonstrated(State.Speaking, "Jarvis, what's left to do today?", "Two things. Finish the script first, then film it before the light goes."); break;
+            case "listen": Demonstrated(State.Listening, "Jarvis, що лишилося зробити сьогодні?", ""); if (_eye.State == State.Listening) _s.Play("listen"); break;
+            case "speak": Demonstrated(State.Speaking, "Jarvis, що лишилося зробити сьогодні?", "Дві справи. Спочатку закінчи сценарій, потім зніми відео, поки не стемніло."); break;
             case "work":
                 _preview = true; _levelDemo = false; _speakTill = 0; _cap.To = 0; if (_eye.Deep) { _eye.Relax(); _s.Play("relax"); _eye.Set(State.Thinking); } else if (_eye.State == State.Thinking) _eye.Set(State.Ambient); else { _eye.Set(State.Thinking); _s.Play("activate"); } Home(); break;
-            case "eye.original": case "eye.sharingan": _e.Original = id == "eye.original"; break;
+            case "eye.original": case "eye.sharingan": _e.Original = id == "eye.original"; _settings["eye"] = id[4..]; if (_online) _ = Send("settings.set", new { key = "eye", value = id[4..] }); break;
             case "deep" when _online: _ = Send("sharingan", new { on = !_held }); break;
             case "deep":
                 _preview = true; _levelDemo = false; _speakTill = 0; _cap.To = 0; if (_eye.Deep) { _eye.Relax(); _s.Play("relax"); _eye.Set(State.Ambient); } else { _eye.Set(State.Thinking); _eye.Deepen(_still ? null : _s.Play("advanced")); } Home(); break;
             case "approve": case "decline": if (Of("approval") is Approval a) { a.Dismiss(); Rects(); _ = Send(id, new { id = a.Key, by = "screen" }); } break;
-            case "wake": if (!_online) return "the core isn't connected"; _wakeOn = !_wakeOn; _ = Send("settings.set", new { key = "voice.wake", value = _wakeOn ? "true" : "false" }); break;
+            case "wake": if (!_online) return "ядро не підключено"; _wakeOn = !_wakeOn; _ = Send("settings.set", new { key = "voice.wake", value = _wakeOn ? "true" : "false" }); break;
             case "still": _still = !_still; _eye.Still = _still; foreach (var x in _panels) x.Still = _still; break;
-            case "mute": _s.Muted = !_s.Muted; if (_s.Muted) _s.Stop(); break;
+            case "mute": _s.Muted = !_s.Muted; if (_s.Muted) _s.Stop(); _settings["mute"] = _s.Muted ? "true" : "false"; if (_online) _ = Send("settings.set", new { key = "mute", value = _settings["mute"] }); break;
             case "exit": if (_exitAt > 0) break; CloseAll(); Hud(false); _eye.Relax(); _eye.Set(State.Ambient); if (!_still) _s.Play("shutdown"); _eye.X.To = _w / 2f; _eye.Y.To = Bottom - 118; _eye.R.To = 1; _exitAt = _now + (_still || _s.Muted ? .4 : 1.9); break;
             default:
                 if (from == "guide" && Of("guide") is GuidePanel gp && (id.StartsWith("tab.") || id.StartsWith("card."))) { var n = int.Parse(id[(id.IndexOf('.') + 1)..]); var (ta, ca) = id[0] == 't' ? (n, 0) : (gp.Tab, n); gp.Go(ta, id[0] == 't' ? -1 : ca); Touch(gp); Rects(); _s.Play("tick", .6f); if (_online) _ = Send("guide", new { tab = ta, card = ca }); }
+                else if (id.StartsWith("set.toggle.")) { var key = id[11..]; var def = key is "mind.local" or "humour" ? "true" : "false"; var val = !SetOn(key, def) ? "true" : "false"; _settings[key] = val; if (key == "voice.wake") _wakeOn = val == "true"; if (_online) _ = Send("settings.set", new { key, value = val }); }
+                else if (id.StartsWith("set.")) { var rest = id[4..]; var dot = rest.LastIndexOf('.'); if (dot > 0) { var key = rest[..dot]; var val = rest[(dot + 1)..]; _settings[key] = val; if (_online) _ = Send("settings.set", new { key, value = val }); } }
                 else if (id.StartsWith("type.") && id.Length == 6) { _t.Type = (Type)Math.Clamp(id[5] - '0', 0, 2); foreach (var x in _panels.ToArray()) { x.Build(); Touch(x); } Rects(); }
                 else if (id.StartsWith("sound.")) _s.Play(id[6..]);
                 else if (id.StartsWith("show.")) { if (Of(id[5..]) is { Leaving: < 0 } x) { x.Dismiss(); _s.Play("dismiss"); Rects(); } else Demo(id[5..]); }
@@ -70,7 +77,7 @@ public sealed partial class App
                 else if (id.StartsWith("point ")) { var g = id[6..].Split(' ').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); _leaveAt = 0; _cursor = new(g[0], g[1]); _cursorTo = null; _wheel = (int)g[2]; _wheelAge = 0; } // shows the pointer, for tests; nothing is pressed
                 else if (id.StartsWith("gaze ")) { var g = id[5..].Split(' ').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); _gaze = new(g[0], g[1]); _eye.Look(g[0], g[1]); }
                 else if (id.StartsWith("luma ")) { _pit.Luma = float.Parse(id[5..], System.Globalization.CultureInfo.InvariantCulture); foreach (var x in _panels) x.Luma = float.Parse(id[5..], System.Globalization.CultureInfo.InvariantCulture); }
-                else if (id.StartsWith("open.")) { var w = id[5..]; if (Of(w) is not { Leaving: < 0 }) { if (w == "review") OpenReview(); else Demo(w); } }
+                else if (id.StartsWith("open.")) { var w = id[5..]; if (Of(w) is not { Leaving: < 0 }) { if (w == "review") OpenReview(); else if (w == "settings") OpenSettings(); else Demo(w); } }
                 else if (id.StartsWith("shut.")) { if (Of(id[5..]) is { Leaving: < 0 } x) { x.Dismiss(); _s.Play("dismiss"); Rects(); } }
                 else return "unknown: " + id;
                 break;
@@ -89,17 +96,25 @@ public sealed partial class App
         {
             case "today":
                 if (_live && _online) { _ = Send("ask", new { text = "what should I do today", via = "screen", speak = false }); return; }
-                Open(new Today(_e, _t) { Demo = true, Items = [new("Finish the script for “iPhone 18 review”", "3 – 5 pm", "The hook and the battery section are still open."), new("Film the b-roll", "5:30 pm", "Daylight ends at 5:50."), new("Reply to the sponsor", "by 8 pm", "They asked for a rate on Tuesday.", "warn")],
-                    Line_ = new(d0, d0.AddHours(9), [new(d0.AddHours(2), d0.AddHours(4), "Finish the script"), new(d0.AddHours(4.5), d0.AddHours(5.25), "Film the b-roll"), new(d0.AddHours(7), null, "Reply to the sponsor", "warn")]) }); break;
+                Open(new Today(_e, _t) { Demo = true, Items = [new("Закінчити сценарій для «Огляд iPhone 18»", "15:00 – 17:00", "Ще відкриті вступ та розділ про батарею."), new("Зняти перебивки (b-roll)", "17:30", "Світловий день закінчується о 17:50."), new("Відповісти спонсору", "до 20:00", "У вівторок питали про вартість.", "warn")],
+                    Line_ = new(d0, d0.AddHours(9), [new(d0.AddHours(2), d0.AddHours(4), "Закінчити сценарій"), new(d0.AddHours(4.5), d0.AddHours(5.25), "Зняти b-roll"), new(d0.AddHours(7), null, "Відповісти спонсору", "warn")]) }); break;
             case "knowledge":
                 if (_live && _online) { _ = Send("ask", new { text = "who was Mahatma Gandhi", via = "screen", speak = false }); return; }
                 var img = Path.Combine(Assets.Root, "demo", "gandhi.jpg");
-                Open(new Knowledge(_e, _t) { Demo = true, Title = "Mahatma Gandhi", Line_ = "Leader of India's independence movement", Image = File.Exists(img) ? img : null, Facts = [new("Born", "2 October 1869, Porbandar"), new("Died", "30 January 1948, New Delhi"), new("Known for", "Nonviolent resistance"), new("हिन्दी", "मोहनदास करमचंद गांधी")], Source = "Text: Wikipedia", Credit = "Photo: public domain, Wikimedia Commons" }); break;
+                Open(new Knowledge(_e, _t) { Demo = true, Title = "Магатма Ганді", Line_ = "Лідер руху за незалежність Індії", Image = File.Exists(img) ? img : null, Facts = [new("Народився", "2 жовтня 1869, Порбандар"), new("Помер", "30 січня 1948, Нью-Делі"), new("Відомий за", "Ненасильницький спротив"), new("हिन्दी", "मोहनदास करमचंद गांधी")], Source = "Текст: Вікіпедія", Credit = "Фото: суспільне надбання, Wikimedia Commons" }); break;
             case "system": Open(new Instrument(_e, _t)); break;
+            case "systemmap":
+                Open(new SystemMapPanel(_e, _t) { Demo = true, Facts = [new("Guardian", "працює"), new("Моделі ШІ", "доступні"), new("Голос", "увімкнено"), new("Задачі", "3 відкритих"), new("Диск", "84 ГБ вільно")], Lines = ["Guardian: режим Balanced", "Диск: прогнозу заповнення немає", "Нічні завдання: 1 очікує"] }); break;
+            case "decision":
+                Open(new DecisionPanel(_e, _t) { Demo = true, Title_ = "PlayStation 5 за 24 000", Fraction = .72f, Facts = [new("Бюджет", "70"), new("Ціль", "90"), new("Ризик", "50"), new("Оборотність", "85")], Lines = ["Купити зараз: 72 (рекомендовано)", "Почекати 30 днів (ціна та сама): 71 (рекомендовано)", "Не купувати: 71 (рекомендовано)"] }); break;
+            case "shops":
+                Open(new ShopRadar(_e, _t) { Demo = true, Title_ = "PlayStation 5", Facts = [new("Найдешевша зараз", "22 999 ₴"), new("Магазин", "Rozetka"), new("Момент покупки", "good_time")], Days = [new("09.12", 24999), new("11.12", 24999), new("13.12", 23999), new("15.12", 23999), new("17.12", 22999), new("18.12", 22999)], Lines = ["Rozetka — 22 999 ₴ · сьогодні", "MOYO — 24 499 ₴ · учора", "Комплект Slim Disc + гра: +2 500 ₴ до базового"] }); break;
+            case "piggy":
+                Open(new Piggy(_e, _t) { Demo = true, Title_ = "PlayStation 5", Fraction = .42f, Facts = [new("Збережено", "12 600 ₴"), new("Залишилося", "17 400 ₴"), new("Рівень", "4"), new("Серія днів", "3")], Days = [new("09.12", 500), new("10.12", 0), new("11.12", 1500), new("12.12", 0), new("13.12", 2000), new("14.12", 0), new("15.12", 1000), new("16.12", 3000), new("17.12", 4000), new("18.12", 600)], Lines = ["+500 ₴ · сьогодні", "[ ] Гарантія: офіційна", "[x] Перевірити продавця"] }); break;
             case "research":
-                _s.Play("research", .8f); Open(new Research(_e, _t) { Demo = true, Question = "Does the new phone slow down?", Finding = "It slows by about a fifth after ten minutes of 4K recording. Short clips are unaffected.", From = [("Lab test", "Frame rate drops after 10 minutes at 25 °C", true), ("Owner forum", "Says it never slows; no test given", false), ("Maker's notes", "Thermal limit applies above 4K 60", true)] }); break;
+                _s.Play("research", .8f); Open(new Research(_e, _t) { Demo = true, Question = "Чи сповільнюється новий телефон?", Finding = "Він сповільнюється приблизно на п'яту частину після десяти хвилин запису в 4K. Короткі кліпи не зачеплені.", From = [("Лаб. тест", "Частота кадрів падає через 10 хв при 25 °C", true), ("Форум власників", "Кажуть, що не сповільнюється; тестів немає", false), ("Нотатки виробника", "Теплове обмеження діє вище 4K 60", true)] }); break;
             case "steps":
-                Open(new Steps(_e, _t) { Demo = true, Title = "Play the latest video", Items = ["Open Chrome", "Go to YouTube", "Find the channel", "Start the newest upload"] }); _demoSteps = 4; _demoAt = _now + 2.0; _s.Play("task", .7f); Demonstrate(0); break;
+                Open(new Steps(_e, _t) { Demo = true, Title = "Увімкнути останнє відео", Items = ["Відкрити Chrome", "Перейти на YouTube", "Знайти канал", "Запустити найновіше відео"] }); _demoSteps = 4; _demoAt = _now + 2.0; _s.Play("task", .7f); Demonstrate(0); break;
         }
     }
 
@@ -124,7 +139,7 @@ public sealed partial class App
     {
         var h = Native.GetForegroundWindow(); if (h == 0 || !Native.GetWindowRect(h, out var r) || r.Width < 300 || r.Height < 200) r = new RECT { Left = 400, Top = 200, Right = 1400, Bottom = 800 };
         float x = Math.Max(10, r.Left), y = Math.Max(10, r.Top), w = Math.Min(_w - 10, r.Right) - x, hh = Math.Min(Bottom - 4, r.Bottom) - y;
-        (float X, float Y, float W, float H, string L)[] a = [(x, y, w, hh, "Window in front"), (x + w * .30f, y + 8, w * .36f, 34, "Address"), (x + w * .34f, y + hh * .30f, w * .30f, hh * .26f, "Channel"), (x + w * .40f, y + hh * .42f, w * .20f, hh * .18f, "Newest upload")]; var t = a[Math.Min(i, 3)];
+        (float X, float Y, float W, float H, string L)[] a = [(x, y, w, hh, "Активне вікно"), (x + w * .30f, y + 8, w * .36f, 34, "Адреса"), (x + w * .34f, y + hh * .30f, w * .30f, hh * .26f, "Канал"), (x + w * .40f, y + hh * .42f, w * .20f, hh * .18f, "Найновіше відео")]; var t = a[Math.Min(i, 3)];
         _mark = t; _markAge = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new(t.X + t.W * .5f, t.Y + t.H * .55f); _cursorT = 0;
     }
 
@@ -244,7 +259,11 @@ public sealed partial class App
         }
         var pic = s.Parts.OfType<Portrait>().FirstOrDefault();
         if (pic != null || s.Mode == "knowledge" && head != null) { Open(new Knowledge(_e, _t) { Title = pic?.Name ?? head!.Text, Line_ = pic?.Line ?? head?.Sub ?? "", Image = pic?.Image, Credit = pic?.Credit, Facts = s.Parts.OfType<Facts>().FirstOrDefault()?.Items ?? [], Body = body, Source = s.Source }, keep + 10); return; }
-        if (s.Parts.OfType<Agenda>().FirstOrDefault() is { } a) { Open(new Today(_e, _t) { Items = a.Items, Heading = a.Heading ?? "Today", Line_ = s.Parts.OfType<Timeline>().FirstOrDefault() }, s.Mode == "mission" ? 0 : keep); return; }
+        if (s.Mode == "piggy") { Open(new Piggy(_e, _t) { Title_ = head?.Text ?? "Скарбничка", Fraction = (float)(s.Parts.OfType<Progress>().FirstOrDefault()?.Fraction ?? 0), Facts = s.Parts.OfType<Facts>().FirstOrDefault()?.Items ?? [], Days = s.Parts.OfType<Chart>().FirstOrDefault()?.Points ?? [], Lines = [.. notes.Select(n => n.Text)], Source = s.Source }, keep + 10); return; }
+        if (s.Mode == "shops") { Open(new ShopRadar(_e, _t) { Title_ = head?.Text ?? "PlayStation 5", Facts = s.Parts.OfType<Facts>().FirstOrDefault()?.Items ?? [], Days = s.Parts.OfType<Chart>().FirstOrDefault()?.Points ?? [], Lines = [.. notes.Select(n => n.Text)], Source = s.Source }, keep + 10); return; }
+        if (s.Mode == "decision") { Open(new DecisionPanel(_e, _t) { Title_ = head?.Text ?? "Рішення", Fraction = (float)(s.Parts.OfType<Progress>().FirstOrDefault()?.Fraction ?? 0), Facts = s.Parts.OfType<Facts>().FirstOrDefault()?.Items ?? [], Lines = [.. notes.Select(n => n.Text)], Source = s.Source }, keep + 10); return; }
+        if (s.Mode == "systemmap") { Open(new SystemMapPanel(_e, _t) { Facts = s.Parts.OfType<Facts>().FirstOrDefault()?.Items ?? [], Lines = [.. notes.Select(n => n.Text)], Source = s.Source }, keep + 10); return; }
+        if (s.Parts.OfType<Agenda>().FirstOrDefault() is { } a) { Open(new Today(_e, _t) { Items = a.Items, Heading = a.Heading ?? "Сьогодні", Line_ = s.Parts.OfType<Timeline>().FirstOrDefault() }, s.Mode == "mission" ? 0 : keep); return; }
         if (body.Length == 0 && head == null) return;
         var title = head?.Text ?? (notes.Length > 1 ? notes[0].Text : ""); if (head == null && notes.Length > 1) body = string.Join("\n", notes.Skip(1).Select(x => x.Text)); if (head?.Sub != null) body = head.Sub + (body.Length > 0 ? "\n" + body : "");
         if (title.Length == 0 && body.Length < 110) { _said = body; _step = ""; _capAge = 0; _cap.To = 1; _capTill = (float)_now + Math.Max(5, s.Seconds); Home(); return; }

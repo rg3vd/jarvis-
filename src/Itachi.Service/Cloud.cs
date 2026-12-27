@@ -13,12 +13,12 @@ public sealed record Provider(string Id, string Name, string Base, string KeyPag
 {
     public static readonly Provider[] All =
     [
-        new("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "https://aistudio.google.com/apikey", "Has a free tier. On it, Google may use what you write to improve its products."),
-        new("openai", "OpenAI (ChatGPT)", "https://api.openai.com/v1", "https://platform.openai.com/api-keys", "Paid by use, on your own account. A ChatGPT subscription doesn't include it."),
-        new("anthropic", "Anthropic (Claude)", "https://api.anthropic.com/v1", "https://platform.claude.com/settings/keys", "Paid by use, on your own account. A Claude subscription doesn't include it."),
-        new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "https://openrouter.ai/settings/keys", "One key for many models. Models ending in “:free” cost nothing; the rest are paid."),
-        new("groq", "Groq", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", "Very fast. Has a free tier with limits."),
-        new("custom", "Another address", "", "", "Any service that speaks the OpenAI format, such as Ollama or LM Studio on this PC."),
+        new("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "https://aistudio.google.com/apikey", "Є безкоштовний тариф. На ньому Google може використовувати ваші запити для покращення продуктів."),
+        new("openai", "OpenAI (ChatGPT)", "https://api.openai.com/v1", "https://platform.openai.com/api-keys", "Оплата за використання на вашому акаунті. Підписка ChatGPT не входить."),
+        new("anthropic", "Anthropic (Claude)", "https://api.anthropic.com/v1", "https://platform.claude.com/settings/keys", "Оплата за використання на вашому акаунті. Підписка Claude не входить."),
+        new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "https://openrouter.ai/settings/keys", "Один ключ для багатьох моделей. Моделі з «:free» безкоштовні, решта платні."),
+        new("groq", "Groq", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", "Дуже швидкий. Є безкоштовний тариф із лімітами."),
+        new("custom", "Інша адреса", "", "", "Будь-який сервіс із форматом OpenAI, наприклад Ollama або LM Studio на цьому ПК."),
     ];
     public static Provider? Of(string? id) => All.FirstOrDefault(p => p.Id == id);
     /// <summary>The name its key is stored under.</summary>
@@ -45,7 +45,7 @@ public sealed class CloudMind(Settings settings, Secrets secrets, Usage usage) :
 
     HttpRequestMessage Ask(Provider p, HttpMethod m, string path)
     {
-        var root = Base(p); if (!Uri.TryCreate(root, UriKind.Absolute, out var u) || u.Scheme != "https" && !(u.Scheme == "http" && u.IsLoopback)) throw new ArgumentException("The address must start with https://, or be a server on this PC.");
+        var root = Base(p); if (!Uri.TryCreate(root, UriKind.Absolute, out var u) || u.Scheme != "https" && !(u.Scheme == "http" && u.IsLoopback)) throw new ArgumentException("Адреса має починатися з https:// або бути локальним сервером.");
         var q = new HttpRequestMessage(m, root + path); var key = secrets.Get(p.Secret); if (key is not { Length: > 0 }) return q;
         q.Headers.Authorization = new("Bearer", key); if (p.Id == "anthropic" && m == HttpMethod.Get) { q.Headers.Authorization = null; q.Headers.Add("x-api-key", key); q.Headers.Add("anthropic-version", "2023-06-01"); }
         return q;
@@ -56,7 +56,7 @@ public sealed class CloudMind(Settings settings, Secrets secrets, Usage usage) :
 
     async Task<JsonElement> Chat(Provider p, JsonArray messages, JsonArray? tools, bool deep, int maxTokens, JsonNode? schema, bool must, CancellationToken c)
     {
-        var model = Model(p); if (model.Length == 0) throw new InvalidOperationException($"No model is chosen for {p.Name}. Open settings, AI.");
+        var model = Model(p); if (model.Length == 0) throw new InvalidOperationException($"Не вибрано модель для {p.Name}. Відкрийте налаштування, розділ ШІ.");
         // Services differ in which options they accept. What one refuses is left out from then on, for that model.
         for (int i = 0; ; i++)
         {
@@ -86,22 +86,22 @@ public sealed class CloudMind(Settings settings, Secrets secrets, Usage usage) :
         var said = ""; try { var e = JsonDocument.Parse(body).RootElement; if (e.ValueKind == JsonValueKind.Array && e.GetArrayLength() > 0) e = e[0]; if (e.TryGetProperty("error", out var x)) said = (x.ValueKind == JsonValueKind.String ? x.GetString() : x.Str("message")) ?? ""; } catch (JsonException) { }
         said = Regex.Replace(Regex.Replace(said, @"\s+", " "), @"\b(sk|gsk|AIza)[\w\-*.]{4,}", "…").Trim(); if (said.Length > 160) said = said[..160] + "…";
         var key = code is 401 or 403 || code == 400 && said.Contains("API key", StringComparison.OrdinalIgnoreCase);
-        return key ? $"{p.Name} refused the key. Check that you copied all of it." : code switch { 402 => $"{p.Name} says there is no credit left on your account.", 404 => $"{p.Name} doesn't know that model. Choose another one.", 429 => $"{p.Name} says its limit is reached for now. {said}".Trim(), >= 500 => $"{p.Name} has a problem of its own right now ({code}).", >= 300 and < 400 => $"{p.Name} sent me to another address, which I don't follow.", _ => $"{p.Name} answered {code}. {said}".Trim() };
+        return key ? $"{p.Name} відхилив ключ. Перевірте, чи ви скопіювали його повністю." : code switch { 402 => $"{p.Name} повідомляє, що на акаунті не залишилося коштів.", 404 => $"{p.Name} не знає таку модель. Оберіть іншу.", 429 => $"{p.Name} каже, що ліміт наразі вичерпано. {said}".Trim(), >= 500 => $"На стороні {p.Name} зараз збій ({code}).", >= 300 and < 400 => $"{p.Name} перенаправив на іншу адресу.", _ => $"{p.Name} відповів {code}. {said}".Trim() };
     }
 
     /// <summary>Proves that a key works by asking for the list of models, and suggests one to start with.</summary>
     public async Task<object> Models(string id, CancellationToken c)
     {
-        var p = Provider.Of(id) ?? throw new ArgumentException("Unknown AI service."); if (p.Id != "custom" && !secrets.Has(p.Secret)) throw new ArgumentException("Add the key first."); using var t = CancellationTokenSource.CreateLinkedTokenSource(c); t.CancelAfter(20000);
+        var p = Provider.Of(id) ?? throw new ArgumentException("Невідомий сервіс ШІ."); if (p.Id != "custom" && !secrets.Has(p.Secret)) throw new ArgumentException("Спершу додайте ключ."); using var t = CancellationTokenSource.CreateLinkedTokenSource(c); t.CancelAfter(20000);
         async Task<string> Read(string path) { using var q = Ask(p, HttpMethod.Get, path); using var r = await _http.SendAsync(q, t.Token); var s = await r.Content.ReadAsStringAsync(t.Token); return r.IsSuccessStatusCode ? s : throw new InvalidOperationException(Explain(p, (int)r.StatusCode, s)); }
         try
         {
             if (p.Id == "openrouter") await Read("/key"); // it shows its models to anyone, so the key is asked about first
             var (all, best) = Pick(p.Id, await Read(p.Id == "anthropic" ? "/models?limit=100" : "/models")); var now = Model(p); return new { models = all, suggested = now.Length > 0 && (all.Contains(now) || p.Id == "gemini") ? now : best };
         }
-        catch (OperationCanceledException) when (!c.IsCancellationRequested) { throw new InvalidOperationException($"{p.Name} didn't answer in time."); }
-        catch (HttpRequestException) { throw new InvalidOperationException(p.Id == "custom" ? "Nothing answers at that address. Is the server running?" : $"I can't reach {p.Name}. Check the internet connection."); }
-        catch (JsonException) { throw new InvalidOperationException($"{p.Name} answered with something I can't read."); }
+        catch (OperationCanceledException) when (!c.IsCancellationRequested) { throw new InvalidOperationException($"{p.Name} не відповів вчасно."); }
+        catch (HttpRequestException) { throw new InvalidOperationException(p.Id == "custom" ? "За цією адресою нічого не відповідає. Сервер запущено?" : $"Не вдається з'єднатися з {p.Name}. Перевірте інтернет."); }
+        catch (JsonException) { throw new InvalidOperationException($"{p.Name} повернув нечитабельну відповідь."); }
     }
 
     /// <summary>The models that can hold a conversation, and a sensible first choice. The service's own order decides between equals.</summary>
@@ -118,11 +118,11 @@ public sealed class CloudMind(Settings settings, Secrets secrets, Usage usage) :
     /// <summary>One real question to the chosen model, with a tool, because a model that can't use tools can't do anything here.</summary>
     public async Task<object> Try(string id, CancellationToken c)
     {
-        var p = Provider.Of(id) ?? throw new ArgumentException("Unknown AI service."); if (!Ready(p)) throw new ArgumentException("Add the key and choose a model first."); var w = System.Diagnostics.Stopwatch.StartNew(); using var t = CancellationTokenSource.CreateLinkedTokenSource(c); t.CancelAfter(45000);
+        var p = Provider.Of(id) ?? throw new ArgumentException("Невідомий сервіс ШІ."); if (!Ready(p)) throw new ArgumentException("Спершу додайте ключ і оберіть модель."); var w = System.Diagnostics.Stopwatch.StartNew(); using var t = CancellationTokenSource.CreateLinkedTokenSource(c); t.CancelAfter(45000);
         var tools = new JsonArray(new JsonObject { ["type"] = "function", ["function"] = new JsonObject { ["name"] = "ready", ["description"] = "Reports that you can use tools.", ["parameters"] = new JsonObject { ["type"] = "object", ["properties"] = new JsonObject { ["word"] = new JsonObject { ["type"] = "string" } }, ["required"] = new JsonArray("word") } } });
         var talk = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = "You are being tested." }, new JsonObject { ["role"] = "user", ["content"] = "Call the tool “ready” with the word “hello”." });
         try { var d = await Chat(p, talk, tools, false, 300, null, false, t.Token); var msg = d.GetProperty("choices")[0].GetProperty("message"); _rest = default; return new { ms = w.ElapsedMilliseconds, tools = msg.TryGetProperty("tool_calls", out var k) && k.ValueKind == JsonValueKind.Array && k.GetArrayLength() > 0, model = Model(p) }; }
-        catch (OperationCanceledException) when (!c.IsCancellationRequested) { throw new InvalidOperationException($"{p.Name} didn't answer in time."); }
+        catch (OperationCanceledException) when (!c.IsCancellationRequested) { throw new InvalidOperationException($"{p.Name} не відповів вчасно."); }
         catch (HttpRequestException e) { throw new InvalidOperationException(e.Message); }
     }
 }

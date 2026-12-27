@@ -31,6 +31,7 @@ public sealed partial class App : IDisposable
     Engine _e = null!; Words _t = null!; Score _s = null!; Oculus _eye = null!;
     readonly List<Panel> _panels = []; readonly Dictionary<string, Vector2> _kept = []; readonly List<double> _frames = [];
     bool _still, _hidden, _mic, _wakeOn, _online, _greeted, _levelDemo, _preview; double _now, _demoAt, _speakTill, _exitAt, _askBy; int _demoSteps;
+    readonly Dictionary<string, string> _settings = [];
     string _heard = "", _said = "", _step = ""; float _capAge, _capTill, _levelTo, _histT; Spring _cap = new(0, 9, 1), _micDot = new(0, 9, 1);
     Scene? _waiting; (float, float, float, float)[] _rects = []; string[] _rectIds = [];
 
@@ -82,10 +83,18 @@ public sealed partial class App : IDisposable
         try
         {
             var r = await _core.Call("hello", new { role = "shell", pid = Environment.ProcessId, first = false, windows = new[] { (long)_canvas.Handle } }); var set = await _core.Call("settings");
-            Draw(() => { if (r.Bool("mute") == true) _s.Muted = true; _wakeOn = Flag(set, "voice.wake"); _e.Original = r.Str("eye") == "original"; if (r.Bool("sharingan") == true && !_held) { _held = true; _heldAt = _now - 60; _eye.Deepen(null); Home(); } _told = -2; TellPanels(); _ = Links(); Log.Info($"core connected, wake word {(_wakeOn ? "on" : "off")}"); });
+            Draw(() => { LoadSettings(set); if (r.Bool("mute") == true) _s.Muted = true; _wakeOn = Flag(set, "voice.wake"); _e.Original = r.Str("eye") == "original"; if (r.Bool("sharingan") == true && !_held) { _held = true; _heldAt = _now - 60; _eye.Deepen(null); Home(); } _told = -2; TellPanels(); _ = Links(); Log.Info($"core connected, wake word {(_wakeOn ? "on" : "off")}"); });
         }
         catch (Exception e) { Log.Error("hello", e); }
     }
+    void LoadSettings(JsonElement s)
+    {
+        if (s.ValueKind == JsonValueKind.Object) { foreach (var p in s.EnumerateObject()) _settings[p.Name] = p.Value.ToString(); }
+        else if (s.ValueKind == JsonValueKind.Array) { foreach (var x in s.EnumerateArray()) if (x.Str("key") is { } k) _settings[k] = x.Str("value") ?? ""; }
+        _wakeOn = _settings.GetValueOrDefault("voice.wake", "false").ToLowerInvariant() is "true" or "1" or "on";
+        if (_settings.TryGetValue("eye", out var eye)) _e.Original = eye == "original";
+    }
+    async Task RefreshSettings() { if (!_online) return; try { var set = await _core.Call("settings"); Draw(() => LoadSettings(set)); } catch (Exception e) { Log.Error("settings", e); } }
     static bool Flag(JsonElement s, string key)
     {
         if (s.ValueKind == JsonValueKind.Object) return s.TryGetProperty(key, out var v) && v.ToString().ToLowerInvariant() is "true" or "1" or "on";
@@ -172,14 +181,14 @@ public sealed partial class App : IDisposable
         _cap.Step(dt); _micDot.To = _mic ? 1 : 0; _micDot.Step(dt); _capAge += dt; m |= !_cap.Still || !_micDot.Still || _cap.To > 0 && _capAge < 1.2f;
         if (_capTill > 0 && _now > _capTill) { _capTill = 0; _cap.To = 0; Home(); m = true; }
         if (_speakTill > 0 && _now > _speakTill) { _speakTill = 0; _levelDemo = false; _eye.Set(State.Ambient); _cap.To = 0; Home(); m = true; }
-        if (_askBy > 0 && (_online || _now > _askBy)) { _askBy = 0; m = true; if (_online) Demo("today"); else { _said = "The core didn't start, so nothing here is live."; _step = ""; _cap.To = 1; _capAge = 0; _capTill = (float)_now + 10; _s.Play("warning"); Home(); } }
+        if (_askBy > 0 && (_online || _now > _askBy)) { _askBy = 0; m = true; if (_online) Demo("today"); else { _said = "Ядро не запустилося, тому дані тут не оновлюються."; _step = ""; _cap.To = 1; _capAge = 0; _capTill = (float)_now + 10; _s.Play("warning"); Home(); } }
         if (_exitAt > 0) { m = true; if (_now > _exitAt) { _exitAt = double.MaxValue; Ui(() => Native.PostQuitMessage(0)); } }
         return m | StepTask(dt);
     }
 
     void Picture()
     {
-        _e.Begin(); _pit.Render(); var (gx, gy) = _eye.Gaze; _pit.Dial(_eye.X.V, _eye.Y.V, _eye.R.V, gx, gy, _eye.Turn); foreach (var p in _panels) p.Draw(); _eye.Draw(); Captions(); Bar(); Pointer(); if (_preview && _eye.State != State.Ambient) { var b = _t.Set("Preview", Role.Label, 14, 200, 1); float r = _eye.R.V, py = _hud ? _eye.Y.V + Cockpit.Size(r) * 238 - 13 : _eye.Y.V - r * (_eye.Deep ? 1.42f : 1.75f) - 22; _e.Layer(); _e.Quad(Fx.Glass, _eye.X.V - b.W / 2 - 12, py - 4, b.W + 24, b.H + 8, Tone.Ice, new(1, 0, .88f, 8), new(b.W + 24, b.H + 8, 1, 0)); _e.Quad(Fx.Text, _eye.X.V - b.W / 2 - Words.Pad, py - Words.Pad, b.TexW, b.TexH, Tone.Amber, new(1, .4f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: -1); }
+        _e.Begin(); _pit.Render(); var (gx, gy) = _eye.Gaze; _pit.Dial(_eye.X.V, _eye.Y.V, _eye.R.V, gx, gy, _eye.Turn); foreach (var p in _panels) p.Draw(); _eye.Draw(); Captions(); Bar(); Pointer(); if (_preview && _eye.State != State.Ambient) { var b = _t.Set("Попередній перегляд", Role.Label, 14, 240, 1); float r = _eye.R.V, py = _hud ? _eye.Y.V + Cockpit.Size(r) * 238 - 13 : _eye.Y.V - r * (_eye.Deep ? 1.42f : 1.75f) - 22; _e.Layer(); _e.Quad(Fx.Glass, _eye.X.V - b.W / 2 - 12, py - 4, b.W + 24, b.H + 8, Tone.Ice, new(1, 0, .88f, 8), new(b.W + 24, b.H + 8, 1, 0)); _e.Quad(Fx.Text, _eye.X.V - b.W / 2 - Words.Pad, py - Words.Pad, b.TexW, b.TexH, Tone.Amber, new(1, .4f, 0, 0), new(b.TexW, b.TexH, 0, 0), tex: b.View, z: -1); }
         if (_micDot.V > .01f) { float r = _eye.R.V, x = _eye.X.V + r * 1.3f + 8, y = _eye.Y.V + (r < 40 ? 0 : r * 1.05f); _e.Layer(); _e.Quad(Fx.Disc, x - 10, y - 10, 20, 20, Tone.Black.Al(.9f * _micDot.V), new(7.5f, 0, 0, 0), new(20, 0, 0, 0)); _e.Quad(Fx.Disc, x - 7, y - 7, 14, 14, (_eye.State == State.Ambient ? Tone.Ice : Accent).Al(_micDot.V), new(4, 0, 0, 0), new(14, 0, 0, 0)); }
     }
     Vector4 Accent => Vector4.Lerp(Tone.Cyan, Tone.Crimson, _e.Crimson);
@@ -324,7 +333,7 @@ public sealed partial class App : IDisposable
     public static int Run(string[] args)
     {
         var orders = args.Where(a => !a.StartsWith('-')).ToArray();
-        if (orders.Length > 0) { if (Mutex.TryOpenExisting(@"Local\" + Control, out var it)) { it.Dispose(); return Tell(orders); } Console.WriteLine("ITACHI isn't running."); return 2; }   // a command never claims the name, or it could keep the program itself from starting
+        if (orders.Length > 0) { if (Mutex.TryOpenExisting(@"Local\" + Control, out var it)) { it.Dispose(); return Tell(orders); } Console.WriteLine("ITACHI не запущено."); return 2; }   // a command never claims the name, or it could keep the program itself from starting
         using var one = new Mutex(true, @"Local\" + Control, out var mine); if (!mine) return Tell(["hud.on"]);
         using var app = new App(args); Program.StayLoaded(); while (Native.GetMessage(out var m, 0, 0, 0) > 0) { Native.TranslateMessage(ref m); Native.DispatchMessage(ref m); } return 0;
     }
@@ -341,6 +350,6 @@ public static class Program
     public static int Main(string[] args)
     {
         if (args.Any(a => !a.StartsWith('-'))) AttachConsole(-1);
-        try { return App.Run(args); } catch (TimeoutException) when (args.Any(a => !a.StartsWith('-'))) { Console.WriteLine("The prototype isn't answering yet."); return 3; } catch (Exception e) { Log.Error("fatal", e); return 1; } finally { Log.Finish(); }
+        try { return App.Run(args); } catch (TimeoutException) when (args.Any(a => !a.StartsWith('-'))) { Console.WriteLine("Прототип ще не відповідає."); return 3; } catch (Exception e) { Log.Error("fatal", e); return 1; } finally { Log.Finish(); }
     }
 }

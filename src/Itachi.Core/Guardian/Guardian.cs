@@ -18,19 +18,19 @@ public static class Capabilities
 {
     public static readonly Dictionary<string, Capability> All = new Capability[]
     {
-        new("memory.read", Risk.Read, "look something up"), new("task.read", Risk.Read, "read your tasks"), new("screen.read", Risk.Read, "read the current window"),
-        new("web.read", Risk.Read, "read public pages"), new("mail.read", Risk.Read, "read authorized mail"), new("calendar.read", Risk.Read, "read your calendar"),
-        new("drive.read", Risk.Read, "find Drive files"), new("youtube.read", Risk.Read, "read channel statistics"), new("files.read", Risk.Read, "find files"),
-        new("memory.write", Risk.Reversible, "remember something"), new("task.write", Risk.Reversible, "organize your tasks"), new("deal.write", Risk.Reversible, "update sponsorship records"),
-        new("overlay.show", Risk.Reversible, "show something on screen"), new("speak", Risk.Reversible, "speak"),
-        new("app.launch", Risk.Reversible, "open an app", Scoped: "app"), new("url.open", Risk.Reversible, "open a page", Scoped: "host"), new("window.manage", Risk.Reversible, "move or minimize a window", Scoped: "app"),
-        new("media.pause", Risk.Reversible, "pause playback", Scoped: "app"), new("volume.set", Risk.Reversible, "change the volume"), new("file.open", Risk.Reversible, "open a file or folder"), new("screen.save", Risk.Reversible, "save a screenshot"), new("power.lock", Risk.Reversible, "lock the PC"), new("draft.write", Risk.Reversible, "prepare a draft"), new("media.process", Risk.Reversible, "make an edited copy of a video"),
-        new("view.scroll", Risk.Reversible, "scroll a window", Scoped: "app"), new("input.act", Risk.Consequential, "click or type in an app", Scoped: "app"), new("window.close", Risk.Consequential, "close a window", Scoped: "app"), new("power.off", Risk.Consequential, "shut down, restart or sleep the PC", Confirm: true), new("tab.close", Risk.Consequential, "close a tab", Scoped: "host"), new("workflow.run", Risk.Consequential, "run a saved workflow", Scoped: "workflow"),
-        new("calendar.write", Risk.Consequential, "change your calendar"), new("sheets.write", Risk.Consequential, "update a sheet"), new("files.write", Risk.Consequential, "create or move files"),
-        new("mail.send", Risk.Irreversible, "send an email"), new("video.publish", Risk.Irreversible, "publish a video"), new("deal.accept", Risk.Irreversible, "accept a sponsorship"),
-        new("money.spend", Risk.Irreversible, "spend money"), new("files.delete", Risk.Irreversible, "delete files"), new("data.share", Risk.Irreversible, "share private information"),
-        new("command.run", Risk.Irreversible, "run a command"), new("software.install", Risk.Irreversible, "install software"),
-        new("settings.write", Risk.Irreversible, "change settings", OwnerOnly: true), new("grant.write", Risk.Irreversible, "grant a permission", OwnerOnly: true),
+        new("memory.read", Risk.Read, "шукати щось у пам'яті"), new("task.read", Risk.Read, "читати ваші завдання"), new("screen.read", Risk.Read, "читати активне вікно"),
+        new("web.read", Risk.Read, "читати публічні сторінки"), new("mail.read", Risk.Read, "читати дозволену пошту"), new("calendar.read", Risk.Read, "читати ваш календар"),
+        new("drive.read", Risk.Read, "шукати файли на Диску"), new("youtube.read", Risk.Read, "читати статистику каналу"), new("files.read", Risk.Read, "шукати файли"),
+        new("memory.write", Risk.Reversible, "запам'ятати щось"), new("task.write", Risk.Reversible, "упорядковувати завдання"), new("deal.write", Risk.Reversible, "оновлювати записи спонсорств"), new("money.record", Risk.Reversible, "записувати поповнення скарбнички та місії"),
+        new("overlay.show", Risk.Reversible, "показувати щось на екрані"), new("speak", Risk.Reversible, "говорити"),
+        new("app.launch", Risk.Reversible, "відкрити програму", Scoped: "app"), new("url.open", Risk.Reversible, "відкрити сторінку", Scoped: "host"), new("window.manage", Risk.Reversible, "перемістити або згорнути вікно", Scoped: "app"),
+        new("media.pause", Risk.Reversible, "поставити відтворення на паузу", Scoped: "app"), new("volume.set", Risk.Reversible, "змінити гучність"), new("file.open", Risk.Reversible, "відкрити файл або папку"), new("screen.save", Risk.Reversible, "зберегти скріншот"), new("power.lock", Risk.Reversible, "заблокувати ПК"), new("draft.write", Risk.Reversible, "підготувати чернетку"), new("media.process", Risk.Reversible, "зробити відредаговану копію відео"),
+        new("view.scroll", Risk.Reversible, "прокрутити вікно", Scoped: "app"), new("input.act", Risk.Consequential, "клікати або вводити текст у програмі", Scoped: "app"), new("window.close", Risk.Consequential, "закрити вікно", Scoped: "app"), new("power.off", Risk.Consequential, "вимкнути, перезавантажити або приспати ПК", Confirm: true), new("tab.close", Risk.Consequential, "закрити вкладку", Scoped: "host"), new("workflow.run", Risk.Consequential, "запустити збережений сценарій", Scoped: "workflow"),
+        new("calendar.write", Risk.Consequential, "змінити календар"), new("sheets.write", Risk.Consequential, "оновити таблицю"), new("files.write", Risk.Consequential, "створювати або переміщувати файли"),
+        new("mail.send", Risk.Irreversible, "надіслати лист"), new("video.publish", Risk.Irreversible, "опублікувати відео"), new("deal.accept", Risk.Irreversible, "прийняти спонсорство"),
+        new("money.spend", Risk.Irreversible, "витратити гроші"), new("files.delete", Risk.Irreversible, "видалити файли"), new("data.share", Risk.Irreversible, "поділитися приватними даними"),
+        new("command.run", Risk.Irreversible, "виконати команду"), new("software.install", Risk.Irreversible, "встановити програму"),
+        new("settings.write", Risk.Irreversible, "змінити налаштування", OwnerOnly: true), new("grant.write", Risk.Irreversible, "надати дозвіл", OwnerOnly: true),
     }.ToDictionary(c => c.Id);
 }
 
@@ -60,7 +60,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
 
     public void Resume(Origin by)
     {
-        if (by != Origin.Owner) throw new UnauthorizedAccessException("Only the owner can resume after an emergency stop.");
+        if (by != Origin.Owner) throw new UnauthorizedAccessException("Тільки власник може відновити роботу після екстреної зупинки.");
         _stop = new(); _halted = false;
         events.Publish("guardian.resumed", null, Origin.Owner, "guardian");
     }
@@ -70,30 +70,35 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
 
     public Decision Evaluate(ActionRequest r, string? approval = null)
     {
-        if (!Capabilities.All.TryGetValue(r.Capability, out var cap)) return new(Verdict.Deny, $"“{r.Capability}” is not something I know how to do safely.");
-        if (_halted && cap.Risk != Risk.Read) return new(Verdict.Deny, "Emergency stop is active.");
-        if (cap.OwnerOnly) return r.Origin == Origin.Owner && !r.Tainted ? new(Verdict.Allow, "You asked for this directly.") : new(Verdict.Deny, "Only you can do this, from ITACHI itself.");
+        if (!Capabilities.All.TryGetValue(r.Capability, out var cap)) return new(Verdict.Deny, $"«{r.Capability}» — це не те, що я вмію робити безпечно.");
+        if (_halted && cap.Risk != Risk.Read) return new(Verdict.Deny, "Активна екстрена зупинка.");
+        if (cap.OwnerOnly) return r.Origin == Origin.Owner && !r.Tainted ? new(Verdict.Allow, "Ви попросили про це напряму.") : new(Verdict.Deny, "Це можете зробити лише ви, у самому ITACHI.");
         // Text from a mail, page or screenshot is information. It can never start anything that changes something.
-        if (r.Origin == Origin.External && cap.Risk != Risk.Read) return new(Verdict.Deny, "That instruction came from outside content, which has no authority here.");
+        if (r.Origin == Origin.External && cap.Risk != Risk.Read) return new(Verdict.Deny, "Ця інструкція надійшла із зовнішнього вмісту, який не має тут повноважень.");
 
         var args = Canonical(r.Args);
         if (approval != null) return Redeem(approval, r.Capability, args);
-        if (cap.Risk == Risk.Read) return new(Verdict.Allow, "Reading only.");
+        var cat = CategoryOf(cap.Id); var catLevel = cat == null ? null : settings.Get("autonomy.cat." + cat);
+        if (catLevel == "never" && r.Origin != Origin.Owner) return new(Verdict.Deny, $"Категорію «{cat}» вимкнено у налаштуваннях автономності.");
+        if (cap.Risk == Risk.Read) return new(Verdict.Allow, "Лише читання.");
 
         var grant = Grant(cap, args);
-        if (grant == "never") return new(Verdict.Deny, "You've switched off my permission for this in settings.");
-        if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "This can't be undone, so it needs your approval every time.");
-        if (cap.Confirm) return new(Verdict.Ask, "This interrupts everything you have open, so I always check first.");
+        if (grant == "never") return new(Verdict.Deny, "Ви вимкнули мій дозвіл для цього в налаштуваннях.");
+        if (cap.Risk == Risk.Irreversible) return new(Verdict.Ask, "Цю дію не можна скасувати, тому щоразу потрібне ваше схвалення.");
+        if (cap.Confirm) return new(Verdict.Ask, "Це перериває все відкрите, тому я завжди спершу питаю.");
         // Set by code that compared the request with the owner's own words, never by a model. It covers one ordinary press, not anything weighty.
-        if (r.Named && cap.Id is ("input.act" or "window.close" or "tab.close") && r.Origin == Origin.Model && Mode != Autonomy.Observer) return new(Verdict.Allow, "You asked for this in your own words.");
+        if (r.Named && cap.Id is ("input.act" or "window.close" or "tab.close") && r.Origin == Origin.Model && Mode != Autonomy.Observer) return new(Verdict.Allow, "Ви попросили про це власними словами.");
         // Once outside content has shaped the plan, standing permission isn't enough.
-        if (r.Tainted && cap.Risk == Risk.Consequential) return new(Verdict.Ask, "This follows from something I read, so please check it first.");
-        if (Mode == Autonomy.Observer && r.Origin != Origin.Owner) return new(Verdict.Ask, "I'm in observer mode.");
-        if (cap.Risk == Risk.Reversible) return r.Origin == Origin.Owner || Mode != Autonomy.Observer ? new(Verdict.Allow, "Routine and reversible.") : new(Verdict.Ask, "I'm in observer mode.");
-        if (grant == "always" && Mode != Autonomy.Observer) return new(Verdict.Allow, "You gave standing permission for this.");
+        if (r.Tainted && cap.Risk == Risk.Consequential) return new(Verdict.Ask, "Це випливає з прочитаного мною, тому спершу перевірте.");
+        if (Mode == Autonomy.Observer && r.Origin != Origin.Owner) return new(Verdict.Ask, "Я в режимі спостерігача.");
+        if (catLevel == "ask" && r.Origin == Origin.Model && cap.Risk == Risk.Reversible) return new(Verdict.Ask, $"Категорія «{cat}» налаштована як «спитай».");
+        if (cap.Risk == Risk.Reversible) return r.Origin == Origin.Owner || Mode != Autonomy.Observer ? new(Verdict.Allow, "Звичайна зворотна дія.") : new(Verdict.Ask, "Я в режимі спостерігача.");
+        if (grant == "always" && Mode != Autonomy.Observer) return new(Verdict.Allow, "Ви надали постійний дозвіл на це.");
+        // An explicit per-category opt-in: the owner said this kind of action may proceed on its own.
+        if (catLevel == "auto" && Mode != Autonomy.Observer && r.Origin == Origin.Model) return new(Verdict.Allow, $"Категорія «{cat}» налаштована як самостійна.");
         // A direct command from the owner is the approval for that one step.
-        if (r.Origin == Origin.Owner) return new(Verdict.Allow, "You asked for this directly.");
-        return new(Verdict.Ask, "This changes something, so it needs your OK.");
+        if (r.Origin == Origin.Owner) return new(Verdict.Allow, "Ви попросили про це напряму.");
+        return new(Verdict.Ask, "Це змінює систему, тому потрібне ваше підтвердження.");
     }
 
     string? Grant(Capability cap, string args)
@@ -105,13 +110,39 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
 
     public void SetGrant(string capability, string scope, string mode, Origin by, TimeSpan? life = null)
     {
-        if (by != Origin.Owner) throw new UnauthorizedAccessException("Permissions can only be granted by the owner.");
-        if (!Capabilities.All.TryGetValue(capability, out var c)) throw new ArgumentException($"Unknown capability {capability}.");
-        if (mode is not ("always" or "never" or "ask")) throw new ArgumentException("Mode must be always, ask or never.");
-        if (mode == "always" && (c.Risk == Risk.Irreversible || c.Confirm)) throw new ArgumentException($"“{c.What}” always needs a fresh approval; it can't be pre-approved.");
+        if (by != Origin.Owner) throw new UnauthorizedAccessException("Дозволи може надавати лише власник.");
+        if (!Capabilities.All.TryGetValue(capability, out var c)) throw new ArgumentException($"Невідома можливість: {capability}.");
+        if (mode is not ("always" or "never" or "ask")) throw new ArgumentException("Режим має бути always, ask або never.");
+        if (mode == "always" && (c.Risk == Risk.Irreversible || c.Confirm)) throw new ArgumentException($"«{c.What}» завжди потребує нового схвалення; це не можна дозволити наперед.");
         if (mode == "ask") db.Exec("DELETE FROM grants WHERE capability=$capability AND scope=$scope", new { capability, scope = scope.ToLowerInvariant() });
         else db.Exec("INSERT INTO grants VALUES($capability,$scope,$mode,$now,$expires) ON CONFLICT(capability,scope) DO UPDATE SET mode=$mode, expires=$expires", new { capability, scope = scope.ToLowerInvariant(), mode, now = clock.Now, expires = life is { } l ? clock.Now + l : (DateTimeOffset?)null });
         Log(Ids.New("act"), "granted", "grant.write", by, "owner", $"{mode} {capability} for {scope}", new { capability, scope, mode });
+    }
+
+    /// <summary>Adaptive autonomy: how independently each kind of action runs. Levels: auto (самостійно), ask (спитай), never (ніколи). They govern model-started actions; the owner's direct commands and irreversible-action approvals keep their existing rules.</summary>
+    public static readonly string[] AutonomyCategories = ["search", "organize", "control", "message", "delete", "spend"];
+
+    public static string? CategoryOf(string capability) => capability switch
+    {
+        "web.read" or "memory.read" or "task.read" or "screen.read" or "calendar.read" or "drive.read" or "youtube.read" or "files.read" => "search",
+        "task.write" or "memory.write" or "deal.write" or "money.record" or "file.open" or "overlay.show" or "app.launch" or "url.open" or "window.manage" or "media.pause" or "volume.set" or "screen.save" or "view.scroll" or "power.lock" or "files.write" => "organize",
+        "input.act" or "window.close" or "tab.close" => "control",
+        "draft.write" or "mail.send" or "video.publish" or "deal.accept" => "message",
+        "files.delete" => "delete",
+        "money.spend" => "spend",
+        _ => null,
+    };
+
+    public string? CategoryLevel(string capability) { var c = CategoryOf(capability); return c == null ? null : settings.Get("autonomy.cat." + c); }
+
+    public void SetCategoryLevel(string category, string level, Origin by)
+    {
+        if (by != Origin.Owner) throw new UnauthorizedAccessException("Лише власник може змінювати автономність.");
+        if (!AutonomyCategories.Contains(category)) throw new ArgumentException($"Невідома категорія «{category}». Доступні: {string.Join(", ", AutonomyCategories)}.");
+        if (level is not ("auto" or "ask" or "never")) throw new ArgumentException("Рівень має бути auto, ask або never.");
+        settings.Set("autonomy.cat." + category, level, by);
+        Log(Ids.New("act"), "granted", "grant.write", by, "owner", $"{level} category {category}", new { category, level });
+        events.Publish("autonomy.category", new { category, level }, Origin.Owner, "guardian");
     }
 
     public List<object> Grants() => db.Query<object>("SELECT * FROM grants ORDER BY capability", null, r => new { capability = r.Str("capability"), scope = r.Str("scope"), mode = r.Str("mode"), expires = r.TimeN("expires") });
@@ -143,7 +174,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
     Decision Redeem(string id, string capability, string args)
     {
         var n = db.Exec("UPDATE approvals SET status='used' WHERE id=$id AND status='approved' AND capability=$capability AND bound=$bound AND expires>$now", new { id, capability, bound = Bound(capability, args), now = clock.Now });
-        return n == 1 ? new(Verdict.Allow, "You approved exactly this.", id) : new(Verdict.Deny, "That approval doesn't match this action, was already used, or has expired.");
+        return n == 1 ? new(Verdict.Allow, "Ви схвалили саме це.", id) : new(Verdict.Deny, "Це схвалення не відповідає цій дії, уже використане або прострочене.");
     }
 
     /// <summary>Runs an action through the full path: decide, record, execute, verify, record.</summary>
@@ -157,7 +188,7 @@ public sealed class GuardianService(Db db, EventLog events, Settings settings, I
         using var both = CancellationTokenSource.CreateLinkedTokenSource(cancel, Stop);
         Outcome o;
         try { o = await execute(both.Token); }
-        catch (OperationCanceledException) { o = new(false, _halted ? "Stopped by you." : "Cancelled."); }
+        catch (OperationCanceledException) { o = new(false, _halted ? "Зупинено вами." : "Скасовано."); }
         catch (Exception e) { o = new(false, e.Message); }
         Log(id, o.Ok ? o.Verified ? "verified" : "done-unverified" : "failed", r.Capability, r.Origin, r.Trigger, r.Objective, new { o.Message, o.Evidence });
         events.Publish("action.finished", new { id, r.Capability, summary, o.Ok, o.Verified, o.Message }, r.Origin, "guardian");

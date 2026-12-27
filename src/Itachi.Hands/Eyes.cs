@@ -139,7 +139,7 @@ public static class Ocr
 
     public static async Task<List<Word>> Read(Box b, byte[]? picture = null)
     {
-        var engine = OcrEngine.TryCreateFromUserProfileLanguages() ?? throw new InvalidOperationException("Windows has no text-recognition language installed.");
+        var engine = OcrEngine.TryCreateFromUserProfileLanguages() ?? throw new InvalidOperationException("У Windows не встановлено мову розпізнавання тексту.");
         int w = Math.Min(b.W, (int)OcrEngine.MaxImageDimension), h = Math.Min(b.H, (int)OcrEngine.MaxImageDimension); if (w < 8 || h < 8) return [];
         using var bmp = SoftwareBitmap.CreateCopyFromBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(picture ?? Grab(b.Left, b.Top, w, h)), BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Ignore);
         var r = await engine.RecognizeAsync(bmp);

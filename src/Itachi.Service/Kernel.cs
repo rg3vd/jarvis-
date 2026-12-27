@@ -24,6 +24,9 @@ public interface IVoice
     void Pause() { }
 }
 
+/// <summary>One module on the live system map: its name, its state now, and one detail worth knowing.</summary>
+public sealed record SystemModule(string Name, string State, string Detail);
+
 /// <summary>Everything that exists once. Each part can be tested alone; this only introduces them to each other.</summary>
 public sealed class Kernel : IDisposable
 {
@@ -33,6 +36,10 @@ public sealed class Kernel : IDisposable
     public Settings Settings { get; }
     public Memory Memory { get; }
     public Work Work { get; }
+    public Missions Missions { get; }
+    public Shops Shops { get; }
+    public DecisionLog Decisions { get; }
+    public OvernightQueue Overnight { get; }
     public GuardianService Guardian { get; }
     public Briefer Briefer { get; }
     public Attention Attention { get; }
@@ -68,8 +75,8 @@ public sealed class Kernel : IDisposable
     public Kernel(string data, IClock? clock = null, Func<Kernel, IEnumerable<IMind>>? minds = null)
     {
         Clock = clock ?? new SystemClock(); Started = Clock.Now; Paths.Data = data; Directory.CreateDirectory(data);
-        Db = new(Path.Combine(data, "itachi.db")); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Guardian = new(Db, Events, Settings, Clock);
-        Briefer = new(Settings, Db, Clock); Attention = new(Db, Settings, Clock); Keeper = new(Settings, Attention, Clock); Predictor = new(Memory); Secrets = new(Path.Combine(data, "secrets")); Usage = new(Db, Settings, Clock);
+        Db = new(Path.Combine(data, "itachi.db")); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Missions = new(Db, Events, Clock); Shops = new(Db, Events, Clock); Decisions = new(Db, Events, Clock); Overnight = new(Db, Events, Clock); Guardian = new(Db, Events, Settings, Clock);
+        Briefer = new(Settings, Db, Clock, Missions); Attention = new(Db, Settings, Clock); Keeper = new(Settings, Attention, Clock); Predictor = new(Memory); Secrets = new(Path.Combine(data, "secrets")); Usage = new(Db, Settings, Clock);
         if (Settings.Get("models.folder") is { Length: > 0 } models && Directory.Exists(models)) Paths.Models = models; Cloud = new(Settings, Secrets, Usage); Local = new(Settings); Local.Loading += () => { if (Clock.Now < TalkingUntil) Core("step", "Loading the local model"); }; Cortex = new(minds?.Invoke(this) ?? [Local, Cloud], Settings, Usage);
         Pipe = new(Handle); Pipe.Failed += (w, e) => Log.Error("pipe " + w, e); Events.Failed += (w, e) => Log.Error("event " + w, e);
         Hands = new(new PipePointer(Pipe)); Assistant = new(this); Explainer = new(this); Chats = new(this); Workflows = new(this); Reminders = new(this); MoreTools.AddRange(Chats.Tools());
@@ -87,8 +94,42 @@ public sealed class Kernel : IDisposable
 
     public WorkTime Time => new(Routine.From(Settings), Busy);
     public Plan Plan() => Planner.Make(Clock.Now, Work.All(), Work.Deps(), Time);
-    public Surroundings Around() { double? gb = null; try { gb = new DriveInfo(Path.GetPathRoot(Paths.Data)!).AvailableFreeSpace / 1e9; } catch (IOException) { } return new(gb, [.. Db.Query("SELECT id,detail FROM connectors WHERE state='broken'", null, r => (r.Str("id"), r.Str("detail")))]); }
-    public List<Issue> Issues(Plan plan) => Predictor.Look(plan, Work.Deals(), Work.Payments(), Around());
+    public Surroundings Around()
+    {
+        double? gb = null; try { gb = new DriveInfo(Path.GetPathRoot(Paths.Data)!).AvailableFreeSpace / 1e9; } catch (IOException) { }
+        if (gb is { } free)
+        {
+            var last = Db.Scalar("SELECT MAX(at) FROM disk_watch") as long?;
+            if (last == null || Clock.Now.ToUnixTimeMilliseconds() - last > 3_600_000) Db.Exec("INSERT OR IGNORE INTO disk_watch VALUES($at,$gb)", new { at = Clock.Now.ToUnixTimeMilliseconds(), gb = free });
+        }
+        return new(gb, [.. Db.Query("SELECT id,detail FROM connectors WHERE state='broken'", null, r => (r.Str("id"), r.Str("detail")))]);
+    }
+    public List<Issue> Issues(Plan plan)
+    {
+        var disk = DiskSamples();
+        var failures = Db.Query("SELECT capability, COUNT(*) AS c, MIN(at) AS first_at FROM ledger WHERE phase='failed' AND at>$since GROUP BY capability HAVING COUNT(*)>=1", new { since = Clock.Now.AddDays(-7).ToUnixTimeMilliseconds() }, r => (r.Str("capability"), (int)r.Int("c"), r.Time("first_at")));
+        return [.. Predictor.Look(plan, Work.Deals(), Work.Payments(), Around()), .. Watchtower.Issues(disk, failures, Clock.Now)];
+    }
+    List<(DateTimeOffset At, double FreeGb)> DiskSamples() => Db.Query("SELECT at,free_gb FROM disk_watch ORDER BY at", null, r => (r.Time("at"), r.Num("free_gb")));
+
+    /// <summary>The live system map: every module's state right now, from the same stores the rest of ITACHI reads.</summary>
+    public List<SystemModule> SystemMap()
+    {
+        var around = Around(); var now = Clock.Now; var forecast = Watchtower.DiskFullAt(DiskSamples());
+        return
+        [
+            new("Guardian", Guardian.Halted ? "зупинено" : "працює", $"режим {Guardian.Mode}, очікує схвалення: {Guardian.Pending().Count}"),
+            new("Моделі ШІ", Cortex.Available() ? "доступні" : "немає доступних", Local.Running ? "локальна завантажена" : Local.Available ? "локальна готова" : "локальної немає"),
+            new("Голос", Voice == null ? "вимкнено" : "увімкнено", ""),
+            new("Задачі", $"{Work.All().Count} відкритих", Plan().Outlooks.Any(o => o.Late) ? "є прострочені" : "прострочених немає"),
+            new("Скарбнички", $"{Missions.All(false).Count} місій", Missions.All().FirstOrDefault() is { } m ? m.Title : "жодної активної цілі"),
+            new("Нічні завдання", Settings.Flag("overnight.enabled") ? "нічний режим увімкнено" : "нічний режим вимкнено", $"{Overnight.Pending().Count} очікує виконання вночі"),
+            new("Диск", around.FreeGb is { } g ? $"{g:0} ГБ вільно" : "невідомо", forecast is { } f ? $"заповниться приблизно {Phrase.Day(f, now)}" : "прогнозу заповнення немає"),
+            new("Підключення", (around.BrokenConnectors?.Count ?? 0) == 0 ? "усі працюють" : $"{around.BrokenConnectors!.Count} зламано", ""),
+            new("Рішення", $"{Convert.ToInt32(Db.Scalar("SELECT COUNT(*) FROM decisions"))} записано", "журнал рушія рішень"),
+        ];
+    }
+
     public string[] ProjectWords() => ActivityReader.Keywords(Work.All().Select(t => t.Title).Concat(Memory.Entities("video").Take(12).Select(e => e.Name)));
 
     // ---- presentation: the one place where things become visible or audible

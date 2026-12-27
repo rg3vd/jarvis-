@@ -28,15 +28,15 @@ public sealed class Parts(HttpClient? http = null, Download[]? list = null)
     public const string Large = "llm/gemma-4-12b-it-qat-q4_0.gguf", Medium = "llm/gemma-4-E4B_q4_0-it.gguf", Small = "llm/gemma-4-E2B_q4_0-it.gguf";
     public static readonly Download[] Standard =
     [
-        new("voice", "Offline voice", "Speaks English and Hindi without the internet. Runs on the processor.", "", [new(GH + "/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2", 349886476, "60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4", "audio", "audio/kokoro-multi-lang-v1_0/model.onnx")]),
-        new("hearing", "Offline hearing", "Understands speech without the internet, and makes subtitles.", "An NVIDIA card with 4 GB.",
+        new("voice", "Офлайн-голос", "Озвучує текст без інтернету. Працює на процесорі.", "", [new(GH + "/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2", 349886476, "60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4", "audio", "audio/kokoro-multi-lang-v1_0/model.onnx")]),
+        new("hearing", "Офлайн-слух", "Розпізнає мовлення без інтернету та створює субтитри.", "Відеокарта NVIDIA на 4 ГБ.",
         [
             new(HF + "/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin", 574041195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", "asr/ggml-large-v3-turbo-q5_0.bin"),
             new(GH + "/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip", 735571214, "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039", "bin/whisper", "bin/whisper/Release/whisper-server.exe"),
         ], 4),
-        new("mind.small", "Offline AI, small", "Gemma 4 E2B. For simple requests; it makes more mistakes.", "An NVIDIA card with 6 GB.", [.. Runner, new(HF + "/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/main/gemma-4-E2B_q4_0-it.gguf", 3349516256, "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", Small)], 6),
-        new("mind.medium", "Offline AI, medium", "Gemma 4 E4B. A middle way.", "An NVIDIA card with 8 GB.", [.. Runner, new(HF + "/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf", 5154941280, "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", Medium)], 8),
-        new("mind.large", "Offline AI, large", "Gemma 4 12B, the one ITACHI was built and tested with.", "An NVIDIA card with 12 GB or more.", [.. Runner, new(HF + "/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf", 6975879296, "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b", Large)], 12),
+        new("mind.small", "Офлайн ШІ, мала", "Gemma 4 E2B. Для простих запитів; робить більше помилок.", "Відеокарта NVIDIA на 6 ГБ.", [.. Runner, new(HF + "/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/main/gemma-4-E2B_q4_0-it.gguf", 3349516256, "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", Small)], 6),
+        new("mind.medium", "Офлайн ШІ, середня", "Gemma 4 E4B. Золота середина.", "Відеокарта NVIDIA на 8 ГБ.", [.. Runner, new(HF + "/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf", 5154941280, "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", Medium)], 8),
+        new("mind.large", "Офлайн ШІ, велика", "Gemma 4 12B — модель, з якою ITACHI створено та протестовано.", "Відеокарта NVIDIA від 12 ГБ.", [.. Runner, new(HF + "/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/main/gemma-4-12b-it-qat-q4_0.gguf", 6975879296, "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b", Large)], 12),
     ];
 
     const int DiskFull = unchecked((int)0x80070070);
@@ -68,36 +68,36 @@ public sealed class Parts(HttpClient? http = null, Download[]? list = null)
     /// <summary>Starts in the background; progress is in <see cref="Report"/>.</summary>
     public Task Get(string id)
     {
-        var p = _all.FirstOrDefault(x => x.Id == id) ?? throw new ArgumentException("Unknown download."); var left = p.Pieces.Where(x => !Has(x)).ToList(); CancellationTokenSource stop;
+        var p = _all.FirstOrDefault(x => x.Id == id) ?? throw new ArgumentException("Невідоме завантаження."); var left = p.Pieces.Where(x => !Has(x)).ToList(); CancellationTokenSource stop;
         lock (_gate)
         {
-            if (_at != null) throw new InvalidOperationException("One download at a time. Wait for the other one, or stop it."); if (left.Count == 0) return Task.CompletedTask;
+            if (_at != null) throw new InvalidOperationException("Можна завантажувати лише по одному. Дочекайтеся завершення або зупиніть."); if (left.Count == 0) return Task.CompletedTask;
             // An archive needs room for itself and for what is inside it.
-            var need = left.Sum(x => x.Proof != null ? x.Size * 5 / 2 : x.Size) + 500_000_000; if (Free() is > 0 and var free && free < need) throw new InvalidOperationException($"Not enough room: this needs {need / 1e9:0.0} GB free, and there is {free / 1e9:0.0} GB. Choose a folder on another drive.");
+            var need = left.Sum(x => x.Proof != null ? x.Size * 5 / 2 : x.Size) + 500_000_000; if (Free() is > 0 and var free && free < need) throw new InvalidOperationException($"Недостатньо місця: потрібно {need / 1e9:0.0} ГБ вільно, є {free / 1e9:0.0} ГБ. Оберіть папку на іншому диску.");
             _at = id; _failed.Remove(id); _got = 0; _total = left.Sum(x => x.Size); stop = _stop = new();
         }
         return Task.Run(async () =>
         {
             try { foreach (var x in left) await One(x, stop.Token); Log.Info($"{id} is installed"); Finished?.Invoke(id); }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested) { lock (_gate) _failed[id] = "Stopped. It continues from here next time."; }
-            catch (Exception e) { Log.Error("download " + id, e); lock (_gate) _failed[id] = e is HttpRequestException or IOException { HResult: not DiskFull } or TimeoutException ? "The connection broke. Try again; it continues where it stopped." : e.Message; }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { lock (_gate) _failed[id] = "Зупинено. Наступного разу продовжиться з цього місця."; }
+            catch (Exception e) { Log.Error("download " + id, e); lock (_gate) _failed[id] = e is HttpRequestException or IOException { HResult: not DiskFull } or TimeoutException ? "З'єднання перервалося. Спробуйте ще раз — завантаження продовжиться." : e.Message; }
             finally { lock (_gate) { _at = _doing = null; _stop = null; } }
         });
     }
 
     async Task One(Piece p, CancellationToken c)
     {
-        var name = Path.GetFileName(new Uri(p.Url).LocalPath); var temp = Full(Path.Combine("tmp", name + ".part")); Directory.CreateDirectory(Path.GetDirectoryName(temp)!); long before; lock (_gate) { _doing = "Downloading"; before = _got; } Exception? last = null;
+        var name = Path.GetFileName(new Uri(p.Url).LocalPath); var temp = Full(Path.Combine("tmp", name + ".part")); Directory.CreateDirectory(Path.GetDirectoryName(temp)!); long before; lock (_gate) { _doing = "Завантаження"; before = _got; } Exception? last = null;
         for (int i = 0; i < 6; i++)
         {
             try { await Fetch(p, temp, before, c); last = null; break; }
             catch (Exception e) when (!c.IsCancellationRequested && e is HttpRequestException { StatusCode: null or >= HttpStatusCode.InternalServerError or HttpStatusCode.TooManyRequests } or IOException { HResult: not DiskFull } or OperationCanceledException) { if (c.IsCancellationRequested) throw; last = e; await Task.Delay(TimeSpan.FromSeconds(Math.Min(20, 1 << i)), c); }
         }
-        if (last != null) throw last is OperationCanceledException ? new TimeoutException("The server stopped sending.") : last; lock (_gate) _doing = "Checking";
+        if (last != null) throw last is OperationCanceledException ? new TimeoutException("Сервер припинив передачу.") : last; lock (_gate) _doing = "Перевірка";
         string sum; await using (var f = File.OpenRead(temp)) sum = Convert.ToHexStringLower(await SHA256.HashDataAsync(f, c));
-        if (sum != p.Sha256) { File.Delete(temp); throw new InvalidDataException("What arrived isn't the file I expected, so I deleted it. Try again."); }
+        if (sum != p.Sha256) { File.Delete(temp); throw new InvalidDataException("Отриманий файл не відповідає очікуваному, тому я його видалив. Спробуйте ще раз."); }
         if (p.Proof == null) { Directory.CreateDirectory(Path.GetDirectoryName(Full(p.To))!); File.Move(temp, Full(p.To), true); }
-        else { lock (_gate) _doing = "Unpacking"; await Open(temp, Full(p.To), name, c); if (!Has(p)) throw new InvalidDataException("The archive didn't contain what I expected."); File.Delete(temp); }
+        else { lock (_gate) _doing = "Розпакування"; await Open(temp, Full(p.To), name, c); if (!Has(p)) throw new InvalidDataException("В архіві не виявилося очікуваного файлу."); File.Delete(temp); }
         lock (_gate) _got = before + p.Size;
     }
 

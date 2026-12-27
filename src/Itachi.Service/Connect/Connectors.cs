@@ -38,7 +38,7 @@ public sealed class Connectors : IDisposable
     {
         k = kernel; Google = new(k, google);
         All = [new Gmail(k, Google), new GoogleCalendar(k, Google), new Drive(k, Google), new Sheets(k, Google), new YouTube(k, Google), new GitHub(k, github), new Phone(k)];
-        foreach (var x in All) if (x.Missing() is { } m) Set(x.Id, "setup", m); else if (State(x.Id) is null or "setup") Set(x.Id, "waiting", "Ready; nothing has been requested yet.");
+        foreach (var x in All) if (x.Missing() is { } m) Set(x.Id, "setup", m); else if (State(x.Id) is null or "setup") Set(x.Id, "waiting", "Готово; запитів ще не було.");
         foreach (var x in All) if (x is IGivesTools g) k.MoreTools.AddRange(g.Tools().Select(t => t with { Ready = () => x.Missing() == null }));
         k.Events.Subscribe("sync.requested", _ => SyncAll(true)); k.Events.Subscribe("secret.changed", _ => SyncAll(true));
     }
@@ -71,7 +71,7 @@ public sealed class Connectors : IDisposable
                     var r = e as Refused; var wait = r?.SignIn == true ? TimeSpan.FromHours(6) : r?.Wait ?? TimeSpan.FromMinutes(Math.Min(240, Math.Pow(2, fails)));
                     _due[x.Id] = (k.Clock.Now + wait, fails + 1); Log.Info($"{x.Id}: {e.GetType().Name} {e.Message}");
                     // One dropped request is not news. A refusal is, and so is the third failure in a row.
-                    if (r?.SignIn == true || fails >= 2 || State(x.Id) != "connected") Set(x.Id, "broken", r == null && e is HttpRequestException or TaskCanceledException ? $"{x.Name} can't be reached." : e.Message);
+                    if (r?.SignIn == true || fails >= 2 || State(x.Id) != "connected") Set(x.Id, "broken", r == null && e is HttpRequestException or TaskCanceledException ? $"Не вдається з'єднатися з {x.Name}." : e.Message);
                 }
             }
         }
@@ -85,8 +85,8 @@ public sealed class Connectors : IDisposable
             var r = k.Db.Query("SELECT * FROM connectors WHERE id=$Id", new { x.Id }, r => (State: r.Str("state"), Detail: r.Str("detail"), Synced: r.TimeN("synced"))).FirstOrDefault();
             return (object)new { x.Id, x.Name, state = r.State, detail = r.Detail, synced = r.Synced, abilities = x.Abilities.Select(a => new { what = a.What, permission = a.Permission }), requestsToday = k.Usage.Requests(x.Id), nextSync = _due.TryGetValue(x.Id, out var d) ? d.Next : (DateTimeOffset?)null };
         }),
-        new { id = "vidiq", name = "vidIQ", state = "unsupported", detail = "Not built. ITACHI has no vidIQ sign-in, so keyword scores and outliers from vidIQ are not available.", synced = (DateTimeOffset?)null, abilities = Array.Empty<object>() },
-        new { id = "youtube-studio", name = "YouTube Studio", state = "limited", detail = "ITACHI reads public counts through the YouTube connection. Revenue and click-through are not read.", synced = (DateTimeOffset?)null, abilities = Array.Empty<object>() },
+        new { id = "vidiq", name = "vidIQ", state = "unsupported", detail = "Не реалізовано. ITACHI не має входу у vidIQ, тому ключові слова та аналітика vidIQ недоступні.", synced = (DateTimeOffset?)null, abilities = Array.Empty<object>() },
+        new { id = "youtube-studio", name = "YouTube Studio", state = "limited", detail = "ITACHI читає публічні показники через YouTube. Дохід і CTR не читаються.", synced = (DateTimeOffset?)null, abilities = Array.Empty<object>() },
     ];
     public T Get<T>() where T : Connector => All.OfType<T>().First();
     public void Dispose() => _one.Dispose();

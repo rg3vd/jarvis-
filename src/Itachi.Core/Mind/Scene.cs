@@ -44,7 +44,7 @@ public sealed record GuideCard(string Label, string Text);
 
 public sealed record Scene(string Mode, Part[] Parts, string? Source = null, int Seconds = 12)
 {
-    static readonly string[] Modes = ["mission", "knowledge", "conversation", "execution", "focus", "research", "notice"];
+    static readonly string[] Modes = ["mission", "knowledge", "conversation", "execution", "focus", "research", "notice", "piggy", "shops", "decision", "systemmap"];
     static readonly string[] Tones = ["normal", "warn", "good", "quiet"];
     static string Cut(string? s, int n) { s = new string([.. (s ?? "").Where(c => !char.IsControl(c) || c == '\n')]).Trim(); return s.Length <= n ? s : s[..(n - 1)].TrimEnd() + "…"; }
     static string Tone(string t) => Tones.Contains(t) ? t : "normal";

@@ -92,12 +92,12 @@ public sealed class Whisper(Settings settings) : IDisposable
         await _gate.WaitAsync(c);
         try
         {
-            _used = Environment.TickCount64; if (Running) return; if (!Installed) throw new InvalidOperationException("The local speech recogniser isn't installed.");
+            _used = Environment.TickCount64; if (Running) return; if (!Installed) throw new InvalidOperationException("Локальне розпізнавання мовлення не встановлено.");
             var l = new TcpListener(System.Net.IPAddress.Loopback, 0); l.Start(); _port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port; l.Stop();
             var i = new ProcessStartInfo(Exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(Exe)! }; foreach (var a in new[] { "-m", Model, "--host", "127.0.0.1", "--port", _port.ToString(), "-l", "auto", "-fa", "-t", "4" }) i.ArgumentList.Add(a);
             _p = Process.Start(i)!; Leash.Hold(_p); _p.ErrorDataReceived += (_, _) => { }; _p.OutputDataReceived += (_, _) => { }; _p.BeginErrorReadLine(); _p.BeginOutputReadLine(); var w = Stopwatch.StartNew();
-            while (w.Elapsed < TimeSpan.FromSeconds(120)) { if (_p.HasExited) throw new InvalidOperationException("The speech recogniser stopped while starting."); try { (await _http.GetAsync($"http://127.0.0.1:{_port}/", c)).Dispose(); _ = await Once(new float[Mic.Rate], "en", c); Log.Info($"speech recogniser ready in {w.ElapsedMilliseconds} ms"); return; } catch (HttpRequestException) { await Task.Delay(60, c); } }
-            Stop(); throw new TimeoutException("The speech recogniser took too long to start.");
+            while (w.Elapsed < TimeSpan.FromSeconds(120)) { if (_p.HasExited) throw new InvalidOperationException("Розпізнавач мовлення зупинився під час запуску."); try { (await _http.GetAsync($"http://127.0.0.1:{_port}/", c)).Dispose(); _ = await Once(new float[Mic.Rate], "en", c); Log.Info($"speech recogniser ready in {w.ElapsedMilliseconds} ms"); return; } catch (HttpRequestException) { await Task.Delay(60, c); } }
+            Stop(); throw new TimeoutException("Розпізнавач мовлення запускався занадто довго.");
         }
         finally { _gate.Release(); }
     }
@@ -105,14 +105,14 @@ public sealed class Whisper(Settings settings) : IDisposable
     public async Task<Heard> Read(float[] s, CancellationToken c = default)
     {
         var w = Stopwatch.StartNew(); await Ready(c); var (t, l) = await Once(s, "auto", c);
-        // Hindi is often taken for Urdu or a neighbour; this owner speaks English, Hindi and a mix of both.
-        if (l is not ("en" or "english" or "hi" or "hindi")) (t, l) = await Once(s, "hi", c);
-        _used = Environment.TickCount64; return new(Tidy(t), l.StartsWith("hi") ? "hi" : "en", w.Elapsed.TotalMilliseconds);
+        // Accept Ukrainian, English, or Hindi without forcing another language unnecessarily.
+        if (l is not ("uk" or "ukrainian" or "en" or "english" or "hi" or "hindi")) (t, l) = await Once(s, "uk", c);
+        _used = Environment.TickCount64; return new(Tidy(t), l.StartsWith("uk") ? "uk" : l.StartsWith("hi") ? "hi" : "en", w.Elapsed.TotalMilliseconds);
     }
     /// <summary>What was said and when, for subtitles.</summary>
     public async Task<List<Itachi.Service.Line>> Timed(float[] s, CancellationToken c = default)
     {
-        await Ready(c); var d = await Send(s, "auto", c); var l = d.Str("detected_language") ?? d.Str("language") ?? "en"; if (l is not ("en" or "english" or "hi" or "hindi")) d = await Send(s, "hi", c); _used = Environment.TickCount64;
+        await Ready(c); var d = await Send(s, "auto", c); var l = d.Str("detected_language") ?? d.Str("language") ?? "uk"; if (l is not ("uk" or "ukrainian" or "en" or "english" or "hi" or "hindi")) d = await Send(s, "uk", c); _used = Environment.TickCount64;
         if (!d.TryGetProperty("segments", out var g)) return []; var made = new List<Itachi.Service.Line>();
         // A segment that doesn't begin with a space continues the word before it, so the two belong together.
         foreach (var x in g.EnumerateArray()) { var t = x.Str("text") ?? ""; if (made.Count > 0 && t.Length > 0 && !char.IsWhiteSpace(t[0])) made[^1] = made[^1] with { To = x.Num("end") ?? made[^1].To, Text = made[^1].Text + t }; else made.Add(new(x.Num("start") ?? 0, x.Num("end") ?? 0, t)); }

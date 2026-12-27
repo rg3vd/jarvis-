@@ -19,7 +19,7 @@ public static class Sound
     }
     static T With<T>(Func<IVolume, T> f)
     {
-        var e = (IEnumerator_)new Enumerator(); if (e.GetDefaultAudioEndpoint(0, 1, out var d) != 0) throw new InvalidOperationException("There are no speakers connected."); var id = typeof(IVolume).GUID; Marshal.ThrowExceptionForHR(d.Activate(ref id, 23, 0, out var o)); var v = (IVolume)o;
+        var e = (IEnumerator_)new Enumerator(); if (e.GetDefaultAudioEndpoint(0, 1, out var d) != 0) throw new InvalidOperationException("Динаміки не підключені."); var id = typeof(IVolume).GUID; Marshal.ThrowExceptionForHR(d.Activate(ref id, 23, 0, out var o)); var v = (IVolume)o;
         try { return f(v); } finally { Marshal.ReleaseComObject(o); Marshal.ReleaseComObject(d); Marshal.ReleaseComObject(e); }
     }
     public static (int Level, bool Muted) Read() => With(v => { v.GetMasterVolumeLevelScalar(out var x); v.GetMute(out var m); return ((int)Math.Round(x * 100), m); });
@@ -74,7 +74,7 @@ public sealed partial class HandsService
             c.ThrowIfCancellationRequested(); var (one, rest) = await Find(words, window, c: c); var t = (one == null ? rest : [one, .. rest]).Where(x => x.Kind == "link" && x.Y > 120 && !x.Name.Contains("sponsored", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.Y).FirstOrDefault();
             if (t != null) return await Press(t.Name, window, c); await Task.Delay(600, c);
         }
-        return new(false, "I couldn't find a matching result on the page.");
+        return new(false, "Не вдалося знайти відповідний результат на сторінці.");
     }
 
     /// <summary>Off in unit tests, so they can never press, type or scroll in a window the owner really has open.</summary>

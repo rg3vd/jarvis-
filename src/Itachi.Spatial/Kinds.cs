@@ -7,8 +7,8 @@ namespace Itachi.Spatial;
 /// <summary>The day on its true scale. Marks sit at their real time on the rail side; leaders carry each one to its words.</summary>
 public sealed class Today(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "today"; public override string Name => "Today"; public AgendaItem[] Items = []; public Timeline? Line_; public string Heading = "Today"; readonly List<(float Y, float H)> _rows = []; float X0 => Line_ != null ? 104 : Right ? 28 : 34;
-    static string Hour(DateTimeOffset t) => t.LocalDateTime.ToString("h tt", CultureInfo.InvariantCulture).ToLowerInvariant();
+    public override string Id => "today"; public override string Name => "Сьогодні"; public AgendaItem[] Items = []; public Timeline? Line_; public string Heading = "Сьогодні"; readonly List<(float Y, float H)> _rows = []; float X0 => Line_ != null ? 104 : Right ? 28 : 34;
+    static string Hour(DateTimeOffset t) => t.LocalDateTime.ToString("HH:00", CultureInfo.InvariantCulture);
     public override void Build()
     {
         W = 440; _rows.Clear(); float y = 60; for (int i = 0; i < Items.Length; i++) { var h = T.Set(Items[i].Title, i == 0 ? Role.Title : Role.Title, i == 0 ? 24 : 17.5f, W - X0 - 34, 3).H + 4; if (Items[i].When != null) h += 23; if (Items[i].Note != null) h += T.Set(Items[i].Note!, Role.Body, 15, W - X0 - 34, 2).H + 3; _rows.Add((y, h)); y += h + (i == 0 ? 30 : 22); }
@@ -16,7 +16,7 @@ public sealed class Today(Engine e, Words w) : Panel(e, w)
     }
     protected override void Paint()
     {
-        Head(Heading.ToUpperInvariant(), DateTime.Now.ToString("ddd d MMM", CultureInfo.InvariantCulture)); float top = 72, bot = H - 34; var ys = new float?[Items.Length];
+        Head(Heading.ToUpperInvariant(), DateTime.Now.ToString("ddd d MMM", CultureInfo.GetCultureInfo("uk-UA"))); float top = 72, bot = H - 34; var ys = new float?[Items.Length];
         if (Line_ is { } l)
         {
             var span = (l.To - l.From).TotalHours; float At(DateTimeOffset t) => top + (bot - top) * (float)Math.Clamp((t - l.From).TotalHours / span, 0, 1); var q = Show(.05f, .7f); Line(66, top, 66, bot, 1, Tone.Ice.Al(.30f), draw: q);
@@ -42,7 +42,7 @@ public sealed class Today(Engine e, Words w) : Panel(e, w)
 /// <summary>A person, place or thing. The picture stands in front of the glass and breaks its outline.</summary>
 public sealed class Knowledge(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "knowledge"; public override string Name => "Knowledge"; public string Title = "", Line_ = "", Body = ""; public string? Image, Credit; public FactItem[] Facts = []; float _y0; const float PH = 316;
+    public override string Id => "knowledge"; public override string Name => "Знання"; public string Title = "", Line_ = "", Body = ""; public string? Image, Credit; public FactItem[] Facts = []; float _y0; const float PH = 316;
     public override void Build()
     {
         W = 424; _y0 = Image != null ? PH - 46 : 54; var y = _y0 + T.Set(Title, Role.Display, Size, W - 60, 2).H + 6; if (Line_.Length > 0) y += T.Set(Line_, Role.Title, 16.5f, W - 70, 2).H + 14; foreach (var f in Facts) y += Math.Max(24, T.Set(f.Value, Role.Body, 16, W - 178, 2).H + 5); if (Body.Length > 0) y += T.Set(Body, Role.Body, 16, W - 70, 8).H + 16; H = y + 58;
@@ -55,9 +55,9 @@ public sealed class Knowledge(Engine e, Words w) : Panel(e, w)
         if (Image != null && T.Picture(Image, 392, (int)PH) is { } pic)
         {
             float px = Right ? -18 : W - 392 + 18, py = -26; E.Quad(Fx.Image, px, py, 392, PH, Tone.Ice, new(q, .34f, 1, 14), new(392, PH, 24, 0), tex: pic, z: -46); var c = Tone.Ice.Al(.9f); Brackets(px - 9, py - 9, 392 + 18, PH - 30, 20, c, Show(.25f, .4f), -62);
-            if (Demo) Text("Demo data", Role.Label, 13.5f, px + 20, py + 8, 120, Tone.Amber, .4f, 1, -64);
+            if (Demo) Text("Демо-дані", Role.Label, 13.5f, px + 20, py + 8, 120, Tone.Amber, .4f, 1, -64);
         }
-        else Head(Source?.StartsWith("Weather") == true ? "Weather" : "Knowledge");
+        else Head(Source?.StartsWith("Weather") == true ? "Погода" : "Знання");
         var y = _y0; y += Text(Title, Role.Display, Size, x, y, W - 60, Tone.Ice, .30f, 2, Image != null ? -70 : -16).H + 6; if (Line_.Length > 0) y += Text(Line_, Role.Title, 16.5f, x, y, W - 70, Ink, .42f, 2, -30).H + 14;
         for (int i = 0; i < Facts.Length; i++) { var d = .50f + i * .07f; Text(Facts[i].Label, Role.Label, 14, x, y + 1, 104, Tone.Faint, d, 2); var b = Text(Facts[i].Value, Role.Body, 16, x + 112, y, W - 178, Tone.Ice, d + .04f, 2); y += Math.Max(24, b.H + 5); }
         if (Body.Length > 0) { y += 6; y += Text(Body, Role.Body, 16, x, y, W - 70, Tone.Ice.Al(.92f), .62f, 8).H + 10; }
@@ -71,7 +71,7 @@ public sealed class Knowledge(Engine e, Words w) : Panel(e, w)
 /// </summary>
 public sealed class GuidePanel(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "guide"; public override string Name => "Explainer"; public Guide G = new("", null, [], []); public int Tab, Card = -1; public float Room = 1000; public bool Talking;
+    public override string Id => "guide"; public override string Name => "Пояснення"; public Guide G = new("", null, [], []); public int Tab, Card = -1; public float Room = 1000; public bool Talking;
     const float Edge_ = 30, Gap = 12; float _ph, _y0, _tabs, _cards, _since = -9; Spring _tall = new(0, 11, 1), _lit = new(0, 12, .9f); readonly List<(float X, float Y, float W, float H)> _at = [];
     GuideCard[] Cards => G.Tabs.Length > Tab ? G.Tabs[Tab].Cards : [];
     protected override bool Live => Age - _since < 1.4f || !_lit.Still || !_tall.Still; protected override float Thin => .72f; protected override (float X, float Y) CloseAt => (Right ? 24 : W - 34, 24);
@@ -129,30 +129,30 @@ public sealed class GuidePanel(Engine e, Words w) : Panel(e, w)
 /// <summary>A longer answer, set for reading from a distance.</summary>
 public sealed class Answer(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "answer"; public override string Name => "Answer"; public string Title = "", Body = ""; public string Tone_ = "normal";
+    public override string Id => "answer"; public override string Name => "Відповідь"; public string Title = "", Body = ""; public string Tone_ = "normal";
     public override void Build() { W = 480; H = 48 + (Title.Length > 0 ? T.Set(Title, Role.Title, 23, W - 74, 4).H + 12 : 0) + (Body.Length > 0 ? T.Set(Body, Role.Body, 17, W - 74, 24).H + 8 : 0) + (Source != null ? 40 : 24); }
     protected override void Paint()
     {
-        Head("Answer"); float x = Right ? 28 : 34, y = 48; if (Title.Length > 0) y += Text(Title, Role.Title, 23, x, y, W - 74, Tone_ == "warn" ? Tone.Amber : Tone.Ice, .1f, 4, -18).H + 12; if (Body.Length > 0) Text(Body, Role.Body, 17, x, y, W - 74, Tone.Ice.Al(.93f), .25f, 24, hot: .5f); if (Source != null) Text(Source, Role.Body, 12.5f, x, H - 32, W - 60, Tone.Faint, .6f, 1);
+        Head("Відповідь"); float x = Right ? 28 : 34, y = 48; if (Title.Length > 0) y += Text(Title, Role.Title, 23, x, y, W - 74, Tone_ == "warn" ? Tone.Amber : Tone.Ice, .1f, 4, -18).H + 12; if (Body.Length > 0) Text(Body, Role.Body, 17, x, y, W - 74, Tone.Ice.Al(.93f), .25f, 24, hot: .5f); if (Source != null) Text(Source, Role.Body, 12.5f, x, H - 32, W - 60, Tone.Faint, .6f, 1);
     }
 }
 
 /// <summary>Something that needs a yes. It can be answered by voice, by key, or here.</summary>
 public sealed class Approval(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "approval"; public override string Name => "Approval"; public string Ask = "", Detail = "", Key = "";
+    public override string Id => "approval"; public override string Name => "Схвалення"; public string Ask = "", Detail = "", Key = "";
     public override void Build() { W = 460; H = 54 + T.Set(Ask, Role.Title, 22, W - 74, 4).H + 10 + (Detail.Length > 0 ? T.Set(Detail, Role.Body, 16, W - 74, 8).H + 14 : 0) + 74; }
-    protected override void Paint() { Head("Needs your approval"); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", "Approve", x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", "Decline", x + 142, H - 62, 130, 38, .45f); Text("or say yes or no", Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
+    protected override void Paint() { Head("Потрібне ваше схвалення"); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", "Схвалити", x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", "Відхилити", x + 142, H - 62, 130, 38, .45f); Text("або скажіть так чи ні", Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
 }
 
 /// <summary>What ITACHI is doing on the computer, one honest step at a time.</summary>
 public sealed class Steps(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "steps"; public override string Name => "Computer task"; public string Title = ""; public string[] Items = []; public int At; public string State = "working"; protected override bool Live => At < Items.Length && State == "working";
+    public override string Id => "steps"; public override string Name => "Завдання на комп'ютері"; public string Title = ""; public string[] Items = []; public int At; public string State = "working"; protected override bool Live => At < Items.Length && State == "working";
     public override void Build() { W = 372; H = 62 + T.Set(Title, Role.Title, 20, W - 70, 2).H + 14 + Items.Length * 34 + 14; }
     protected override void Paint()
     {
-        bool halt = State is "failed" or "stopped"; Head(State switch { "done" => "Done", "failed" => "Stopped at a problem", "stopped" => "Stopped", _ => Demo ? "Computer task" : "Working on it" }); float x = Right ? 28 : 34, y = 46; y += Text(Title, Role.Title, 20, x, y, W - 70, Tone.Ice, .1f, 2, -16).H + 22;
+        bool halt = State is "failed" or "stopped"; Head(State switch { "done" => "Готово", "failed" => "Зупинено на проблемі", "stopped" => "Зупинено", _ => Demo ? "Завдання на комп'ютері" : "Працюю над цим" }); float x = Right ? 28 : 34, y = 46; y += Text(Title, Role.Title, 20, x, y, W - 70, Tone.Ice, .1f, 2, -16).H + 22;
         for (int i = 0; i < Items.Length; i++, y += 34)
         {
             var q = Show(.2f + i * .07f, .3f); float cx = x + 9; bool done = i < At, now = i == At; if (i > 0) Line(cx, y - 23, cx, y - 9, 1.2f, (i <= At ? Tone.Good : Tone.Ice.Al(.35f)).Al(q));
@@ -162,29 +162,159 @@ public sealed class Steps(Engine e, Words w) : Panel(e, w)
     }
 }
 
+/// <summary>The live system map: every module, its state now, and one detail worth knowing.</summary>
+public sealed class SystemMapPanel(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "systemmap"; public override string Name => "Карта системи";
+    public FactItem[] Facts = []; public string[] Lines = [];
+    public override void Build()
+    {
+        W = 470; float y = 64;
+        foreach (var f in Facts) y += Math.Max(24, T.Set(f.Value, Role.Body, 16, W - 178, 2).H + 5);
+        foreach (var l in Lines) y += T.Set(l, Role.Body, 15, W - 68, 2).H + 4;
+        H = y + 28;
+    }
+    protected override void Paint()
+    {
+        Head("Карта системи"); float x = Right ? 28 : 34, y = 56;
+        for (int i = 0; i < Facts.Length; i++)
+        {
+            var d = .12f + i * .06f; float cy = y + 9; Dot(x + 8, cy, 4, Facts[i].Value.Contains("зупинено") || Facts[i].Value.Contains("немає") ? Tone.Amber : Tone.Good, .3f);
+            Text(Facts[i].Label, Role.Label, 14, x + 24, y + 1, 130, Tone.Faint, d, 2); var b = Text(Facts[i].Value, Role.Body, 16, x + 160, y, W - 194, Tone.Ice, d + .04f, 2); y += Math.Max(24, b.H + 5);
+        }
+        for (int i = 0; i < Lines.Length; i++) { var b = Text(Lines[i], Role.Body, 15, x, y, W - 68, Tone.Mist, .4f + i * .05f, 2); y += b.H + 4; }
+    }
+}
+
+/// <summary>A weighed decision: the score as a bar, the factor breakdown, and the simulated futures.</summary>
+public sealed class DecisionPanel(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "decision"; public override string Name => "Рішення";
+    public string Title_ = "Рішення"; public float Fraction; public FactItem[] Facts = []; public string[] Lines = [];
+    public override void Build()
+    {
+        W = 460; float y = 120;
+        foreach (var f in Facts) y += Math.Max(24, T.Set(f.Value, Role.Body, 16, W - 178, 2).H + 5);
+        foreach (var l in Lines) y += T.Set(l, Role.Body, 15, W - 68, 2).H + 4;
+        H = y + 28;
+    }
+    protected override void Paint()
+    {
+        Head("Рішення"); float x = Right ? 28 : 34, y = 52, bw = W - 74; var q0 = Show(.05f, .7f);
+        Text(Title_, Role.Title, 23, x, y, bw, Tone.Ice, .1f, 2); y += 42;
+        var c = Fraction >= .7f ? Tone.Good : Fraction >= .35f ? Tone.Amber : Tone.Crimson;
+        Line(x, y + 6, x + bw, y + 6, 7, Tone.Ice.Al(.22f), 0, q0); if (Fraction > 0) Line(x, y + 6, x + bw * Math.Clamp(Fraction, 0, 1), y + 6, 7, c.Al(q0), .3f, q0);
+        Text($"{Fraction * 100:0}/100", Role.Label, 14, x + bw - 70, y - 18, 70, c, .35f, 1, 0, false, true);
+        y += 28;
+        for (int i = 0; i < Facts.Length; i++)
+        {
+            var d = .18f + i * .07f; Text(Facts[i].Label, Role.Label, 14, x, y + 1, 104, Tone.Faint, d, 2); var b = Text(Facts[i].Value, Role.Body, 16, x + 112, y, W - 178, Tone.Ice, d + .04f, 2); y += Math.Max(24, b.H + 5);
+        }
+        for (int i = 0; i < Lines.Length; i++) { var b = Text(Lines[i], Role.Body, 15, x, y, W - 68, Tone.Mist, .45f + i * .05f, 2); y += b.H + 4; }
+    }
+}
+
+/// <summary>Shop radar: the cheapest latest offers, the price history as bars, deals and bundles.</summary>
+public sealed class ShopRadar(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "shops"; public override string Name => "Магазини й ціни";
+    public string Title_ = "PlayStation 5"; public FactItem[] Facts = []; public ChartPoint[] Days = []; public string[] Lines = [];
+    public override void Build()
+    {
+        W = 470; float y = 92;
+        foreach (var f in Facts) y += Math.Max(24, T.Set(f.Value, Role.Body, 16, W - 178, 2).H + 5);
+        if (Days.Length > 0) y += 58;
+        foreach (var l in Lines) y += T.Set(l, Role.Body, 15, W - 68, 2).H + 4;
+        H = y + 28;
+    }
+    protected override void Paint()
+    {
+        Head("Магазини й ціни"); float x = Right ? 28 : 34, y = 52, bw = W - 74;
+        Text(Title_, Role.Title, 23, x, y, bw, Tone.Ice, .1f, 2); y += 42;
+        for (int i = 0; i < Facts.Length; i++)
+        {
+            var d = .18f + i * .07f; Text(Facts[i].Label, Role.Label, 14, x, y + 1, 104, Tone.Faint, d, 2); var b = Text(Facts[i].Value, Role.Body, 16, x + 112, y, W - 178, Tone.Ice, d + .04f, 2); y += Math.Max(24, b.H + 5);
+        }
+        if (Days.Length > 0)
+        {
+            float lo = (float)Days.Min(p => p.Value), hi = (float)Days.Max(p => p.Value); float by = y + 36, step = bw / Math.Max(1, Days.Length);
+            Line(x, by, x + bw, by, 1.2f, Tone.Ice.Al(.3f), 0, Show(.3f, .5f));
+            for (int i = 0; i < Days.Length; i++)
+            {
+                float frac = hi > lo ? (float)((Days[i].Value - lo) / (hi - lo)) : .5f, bh = 4 + frac * 28, bx = x + i * step + step / 2;
+                var c = i == Days.Length - 1 ? Tone.Good : Accent;
+                Line(bx, by, bx, by - bh, 3, c.Al(.85f), .2f, Show(.35f + i * .03f, .4f));
+                if (i % 3 == 0 || i == Days.Length - 1) Text(Days[i].Label, Role.Label, 11, bx - 20, by + 4, 44, Tone.Faint, .5f, 1, 0, true);
+            }
+            y = by + 22;
+        }
+        for (int i = 0; i < Lines.Length; i++) { var b = Text(Lines[i], Role.Body, 15, x, y, W - 68, Tone.Mist, .45f + i * .05f, 2); y += b.H + 4; }
+    }
+}
+
+/// <summary>The piggy bank: saved toward the goal as a bar, the last days as small bars, recent entries and the purchase checklist.</summary>
+public sealed class Piggy(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "piggy"; public override string Name => "Скарбничка";
+    public string Title_ = "Скарбничка"; public float Fraction; public FactItem[] Facts = []; public ChartPoint[] Days = []; public string[] Lines = [];
+    public override void Build()
+    {
+        W = 460; float y = 120;
+        foreach (var f in Facts) y += Math.Max(24, T.Set(f.Value, Role.Body, 16, W - 178, 2).H + 5);
+        if (Days.Length > 0) y += 58;
+        foreach (var l in Lines) y += T.Set(l, Role.Body, 15, W - 68, 2).H + 4;
+        H = y + 28;
+    }
+    protected override void Paint()
+    {
+        Head("Скарбничка"); float x = Right ? 28 : 34, y = 52, bw = W - 74; var q0 = Show(.05f, .7f);
+        Text(Title_, Role.Title, 23, x, y, bw, Tone.Ice, .1f, 2); y += 42;
+        Line(x, y + 6, x + bw, y + 6, 7, Tone.Ice.Al(.22f), 0, q0); if (Fraction > 0) Line(x, y + 6, x + bw * Math.Clamp(Fraction, 0, 1), y + 6, 7, Tone.Good.Al(q0), .3f, q0);
+        Text($"{Fraction * 100:0}%", Role.Label, 14, x + bw - 60, y - 18, 60, Tone.Good, .35f, 1, 0, false, true);
+        y += 28;
+        for (int i = 0; i < Facts.Length; i++)
+        {
+            var d = .18f + i * .07f; Text(Facts[i].Label, Role.Label, 14, x, y + 1, 104, Tone.Faint, d, 2); var b = Text(Facts[i].Value, Role.Body, 16, x + 112, y, W - 178, Tone.Ice, d + .04f, 2); y += Math.Max(24, b.H + 5);
+        }
+        if (Days.Length > 0)
+        {
+            var max = Days.Max(p => p.Value); float by = y + 36, step = bw / Math.Max(1, Days.Length);
+            Line(x, by, x + bw, by, 1.2f, Tone.Ice.Al(.3f), 0, Show(.3f, .5f));
+            for (int i = 0; i < Days.Length; i++)
+            {
+                float h = max > 0 ? (float)(Days[i].Value / max) * 30 : 2, bx = x + i * step + step / 2;
+                Line(bx, by, bx, by - Math.Max(2, h), 3, Accent.Al(.85f), .2f, Show(.35f + i * .03f, .4f));
+                if (i % 3 == 0 || i == Days.Length - 1) Text(Days[i].Label, Role.Label, 11, bx - 20, by + 4, 44, Tone.Faint, .5f, 1, 0, true);
+            }
+            y = by + 22;
+        }
+        for (int i = 0; i < Lines.Length; i++) { var b = Text(Lines[i], Role.Body, 15, x, y, W - 68, Tone.Mist, .45f + i * .05f, 2); y += b.H + 4; }
+    }
+}
+
 /// <summary>Real readings from this PC, as three concentric scales. There is no panel; the instrument is the window.</summary>
 public sealed class Instrument(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "system"; public override string Name => "System"; public Spring Cpu = new(0, 4, 1), Ram = new(0, 4, 1), Gpu = new(0, 4, 1); public string RamText = "", GpuText = "", Heat = ""; protected override bool Live => !(Cpu.Still && Ram.Still && Gpu.Still); protected override bool AlwaysClose => true; protected override (float X, float Y) CloseAt => (W - 18, 28);
+    public override string Id => "system"; public override string Name => "Система"; public Spring Cpu = new(0, 4, 1), Ram = new(0, 4, 1), Gpu = new(0, 4, 1); public string RamText = "", GpuText = "", Heat = ""; protected override bool Live => !(Cpu.Still && Ram.Still && Gpu.Still); protected override bool AlwaysClose => true; protected override (float X, float Y) CloseAt => (W - 18, 28);
     public override void Build() { W = 372; H = 208; Framed = false; }
     protected override void Paint()
     {
         Cpu.Step(.01f); Ram.Step(.01f); Gpu.Step(.01f); float cx = Right ? W - 104 : 104, cy = 104; var q = Show(-.4f, .5f); E.Quad(Fx.Disc, cx - 104, cy - 104, 208, 208, Vector4.Lerp(new(.022f, .150f, .335f, 1), new(.235f, .020f, .038f, 1), E.Crimson * .92f).Al(Dense * q), new(102, 0, 0, 0), new(208, 0, 0, 0), z: 14); Arc(cx, cy, 101, 1.8f, 0, Mo.Out(q), Accent.Al(q), .30f); Arc(cx, cy, 96, 4, .55f, .40f, Ink.Al(.55f * q), ticks: 100);
-        (string N, Spring V, string X, float R)[] a = [("Processor", Cpu, $"{Cpu.V * 100:0}%", 86), ("Graphics", Gpu, $"{Gpu.V * 100:0}%", 70), ("Memory", Ram, $"{Ram.V * 100:0}%", 54)]; float tx = Right ? 0 : 222;
+        (string N, Spring V, string X, float R)[] a = [("Процесор", Cpu, $"{Cpu.V * 100:0}%", 86), ("Відеокарта", Gpu, $"{Gpu.V * 100:0}%", 70), ("Пам'ять", Ram, $"{Ram.V * 100:0}%", 54)]; float tx = Right ? 0 : 222;
         E.Quad(Fx.Glass, tx - (Right ? 0 : 12), 12, 162, 184, Tone.Ice, new(Show(-.2f, .4f), Right ? 1 : 0, Dense, 20), new(162, 184, .5f, 0), z: 16);
         for (int i = 0; i < 3; i++)
         {
             var (n, v, x, r) = a[i]; var c = v.V > .88f ? Tone.Amber : i == 0 ? Ink : Tone.Ice.Al(i == 1 ? .95f : .70f); var d = Show(i * .1f, .7f); Arc(cx, cy, r, 1, -.375f, .75f, Tone.Ice.Al(.28f * d), ticks: i == 0 ? 80 : 0); Arc(cx, cy, r, 5, -.375f, .75f * Math.Max(.004f, v.V * Mo.Out(d)), c.Al(d), .35f);
             float y = 24 + i * 56, lx = tx + (Right ? 14 : 8); Text(n, Role.Label, 13.5f, lx, y, 130, Tone.Mist, .1f + i * .08f, 1); Text(x, Role.Numeral, 25, lx, y + 16, 130, c with { W = 1 }, .15f + i * .08f, 1, -10, hot: 0);
         }
-        Text(Heat, Role.Numeral, 22, cx - 50, cy - 18, 100, Tone.Ice, .3f, 1, -14, center: true, hot: 0); Text("GPU heat", Role.Label, 12, cx - 50, cy + 10, 100, Tone.Faint, .35f, 1, -14, center: true);
+        Text(Heat, Role.Numeral, 22, cx - 50, cy - 18, 100, Tone.Ice, .3f, 1, -14, center: true, hot: 0); Text("Темп. GPU", Role.Label, 12, cx - 50, cy + 10, 100, Tone.Faint, .35f, 1, -14, center: true);
     }
 }
 
 /// <summary>Where an answer came from: sources at different distances, each joined to the claim it supports or failed to.</summary>
 public sealed class Research(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "research"; public override string Name => "Research"; public string Question = "", Finding = ""; public (string Name, string Says, bool Holds)[] From = []; protected override bool AlwaysClose => true; float _fy; protected override (float X, float Y) CloseAt => (W - 42, _fy + 23);
+    public override string Id => "research"; public override string Name => "Дослідження"; public string Question = "", Finding = ""; public (string Name, string Says, bool Holds)[] From = []; protected override bool AlwaysClose => true; float _fy; protected override (float X, float Y) CloseAt => (W - 42, _fy + 23);
     public override void Build() { W = 690; H = 96 * From.Length + 34; Framed = false; }
     protected override void Paint()
     {
@@ -196,27 +326,93 @@ public sealed class Research(Engine e, Words w) : Panel(e, w)
             var l = Show(.35f + d, .35f); float my = y + 40, ty = fy + fh / 2 + (i - (From.Length - 1) / 2f) * 16; Line(x + 248, my, 286, my, 1.3f, c.Al(.8f), .12f, Mo.Sat(l * 3), ok ? 0 : 8, z: 0); Line(286, my, 304, ty, 1.3f, c.Al(.8f), .12f, Mo.Sat(l * 3 - 1), ok ? 0 : 8, z: 0); Line(304, ty, ok ? fx : fx - 10, ty, 1.3f, c.Al(.8f), .12f, Mo.Sat(l * 3 - 2), ok ? 0 : 8, z: 0); if (!ok && l >= 1) { Line(fx - 14, ty - 4, fx - 6, ty + 4, 1.6f, c); Line(fx - 14, ty + 4, fx - 6, ty - 4, 1.6f, c); }
         }
         var f = Show(.45f, .5f); E.Quad(Fx.Glass, fx, fy, fw, fh, Tone.Ice, new(Mo.Out(f), 0, Math.Min(.94f, Dense + .05f), 24), new(fw, fh, .8f, 1 - f), z: -34); Line(fx - 6, fy, fx - 6, fy + fh, 1.8f, Accent.Al(f), .4f, f, z: -41); Line(fx - 10, fy + fh / 2 - 22, fx - 10, fy + fh / 2 + 22, 4, Ink.Al(f), .35f, z: -41);
-        Text(Question, Role.Label, 14.5f, fx + 22, fy + 14, fw - (Demo ? 176 : 70), Tone.Mist, .6f, 2, -36); if (Demo) Text("Demo data", Role.Label, 13.5f, fx + fw - 172, fy + 14, 110, Tone.Amber, .65f, 1, -36, right: true); Text(Finding, Role.Title, 19, fx + 22, fy + 58, fw - 56, Tone.Ice, .7f, 7, -44);
-        int good = From.Count(x => x.Holds); Text($"{good} of {From.Length} sources agree", Role.Body, 14, fx + 22, fy + fh - 32, fw - 50, Tone.Good, .85f, 1, -36);
+        Text(Question, Role.Label, 14.5f, fx + 22, fy + 14, fw - (Demo ? 176 : 70), Tone.Mist, .6f, 2, -36); if (Demo) Text("Демо-дані", Role.Label, 13.5f, fx + fw - 172, fy + 14, 110, Tone.Amber, .65f, 1, -36, right: true); Text(Finding, Role.Title, 19, fx + 22, fy + 58, fw - 56, Tone.Ice, .7f, 7, -44);
+        int good = From.Count(x => x.Holds); Text($"{good} з {From.Length} джерел збігаються", Role.Body, 14, fx + 22, fy + fh - 32, fw - 50, Tone.Good, .85f, 1, -36);
     }
 }
 
 /// <summary>The reviewer's controls. Part of this prototype only.</summary>
 public sealed class Review(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
 {
-    public override string Id => "review"; public override string Name => "Controls"; public string[] Sounds = []; public string Playing = "";
+    public override string Id => "review"; public override string Name => "Керування"; public string[] Sounds = []; public string Playing = "";
     (string Group, (string Id, string Label)[] B, int Cols)[] Groups => [
-        ("Show a window", [("show.today", "Today"), ("show.knowledge", "Knowledge"), ("show.steps", "Task"), ("show.research", "Research"), ("show.system", "System"), ("clear", "Close all")], 6),
-        ("Preview its states", [("boot", "Startup"), ("listen", "Listening"), ("speak", "Speaking"), ("work", "Working"), ("deep", E.Original ? "Deep focus" : "Sharingan")], 5),
-        ("Typography", [("type.0", "A  Futuristic"), ("type.1", "B  Cinematic"), ("type.2", "C  Optical")], 3),
-        ("Sounds", [.. Sounds.Select(s => ("sound." + s, s switch { "advanced" => E.Original ? "Deep focus" : "Sharingan", "shift" => "Deepen", _ => char.ToUpper(s[0]) + s[1..] }))], 6),
-        ("Voice and motion", [("wake", "Hear “Jarvis”"), ("still", "Less motion"), ("dim", "Dark visor"), ("mute", "Mute"), ("exit", "Close")], 5)];
+        ("Показати вікно", [("show.today", "Сьогодні"), ("show.knowledge", "Знання"), ("show.steps", "Завдання"), ("show.research", "Дослідження"), ("show.system", "Система"), ("show.piggy", "Скарбничка"), ("show.shops", "Магазини"), ("show.decision", "Рішення"), ("show.systemmap", "Карта системи"), ("clear", "Закрити всі")], 6),
+        ("Перегляд станів", [("boot", "Запуск"), ("listen", "Слухає"), ("speak", "Говорить"), ("work", "Працює"), ("deep", E.Original ? "Глибокий фокус" : "Шарінган")], 5),
+        ("Типографіка", [("type.0", "A  Футуристична"), ("type.1", "B  Кінематографічна"), ("type.2", "C  Оптична")], 3),
+        ("Звуки", [.. Sounds.Select(s => ("sound." + s, s switch { "advanced" => E.Original ? "Глибокий фокус" : "Шарінган", "shift" => "Поглиблення", _ => char.ToUpper(s[0]) + s[1..] }))], 6),
+        ("Голос і рух", [("wake", "Чути «Jarvis»"), ("still", "Менше руху"), ("dim", "Темний візор"), ("mute", "Без звуку"), ("settings", "Налаштування"), ("exit", "Закрити")], 6)];
     public override void Build() { W = 560; float y = 46; foreach (var g in Groups) y += 22 + (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 36 + 8; H = y + 12; }
     protected override void Paint()
     {
-        Head("Controls"); float y = 46, x = 22, n = 0; foreach (var g in Groups)
+        Head("Керування"); float y = 46, x = 22, n = 0; foreach (var g in Groups)
         {
             Text(g.Group, Role.Label, 13, x, y, 240, Tone.Faint, .05f + n * .05f, 1); y += 22; float gap = 6, bw = (W - 44 - gap * (g.Cols - 1)) / g.Cols; for (int i = 0; i < g.B.Length; i++) Button(g.B[i].Id, g.B[i].Label, x + i % g.Cols * (bw + gap), y + i / g.Cols * 36, bw, 30, .08f + n * .05f + i * .015f, on(g.B[i].Id)); y += (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 36 + 8; n++;
         }
+    }
+}
+
+/// <summary>Built-in settings window inside the cockpit. Works directly over the Core pipe, without ItachiSettings.exe.</summary>
+public sealed class SettingsPanel(Engine e, Words w, Func<string, bool> on, Func<bool> online) : Panel(e, w)
+{
+    public override string Id => "settings"; public override string Name => "Налаштування";
+    (string Group, (string Id, string Label)[] B, int Cols)[] Groups => [
+        ("Голос і звук", [
+            ("set.toggle.voice.wake", "Слово активації"),
+            ("set.toggle.voice.silent", "Без озвучення"),
+            ("set.toggle.voice.headphones", "Навушники"),
+            ("mute", "Без звуку"),
+        ], 4),
+        ("ШІ та приватність", [
+            ("set.toggle.mind.cloud", "Онлайн ШІ"),
+            ("set.toggle.mind.local", "Офлайн ШІ"),
+            ("set.mind.prefer.local", "Спочатку ПК"),
+            ("set.mind.prefer.cloud", "Спочатку онлайн"),
+            ("set.toggle.cloud.private", "Приватні дані онлайн"),
+        ], 5),
+        ("Автономність", [
+            ("set.autonomy.observer", "Спостерігач"),
+            ("set.autonomy.balanced", "Збалансований"),
+            ("set.autonomy.autonomous", "Автономний"),
+        ], 3),
+        ("Режим ПК", [
+            ("set.profile.eco", "Еко"),
+            ("set.profile.balanced", "Збалансований"),
+            ("set.profile.performance", "Продуктивність"),
+        ], 3),
+        ("Вигляд і поведінка", [
+            ("eye.sharingan", "Шарінган"),
+            ("eye.original", "Оригінал"),
+            ("still", "Менше руху"),
+            ("dim", "Темний візор"),
+            ("set.toggle.humour", "Гумор"),
+        ], 5),
+        ("Типографіка", [
+            ("type.0", "A  Футуристична"),
+            ("type.1", "B  Кінематографічна"),
+            ("type.2", "C  Оптична"),
+        ], 3),
+    ];
+    public override void Build()
+    {
+        W = 640; float y = 50;
+        foreach (var g in Groups) y += 22 + (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 38 + 10;
+        H = y + 48;
+    }
+    protected override void Paint()
+    {
+        var ok = online();
+        Head("НАЛАШТУВАННЯ", ok ? "Ядро підключено" : "Офлайн (екран)");
+        float y = 50, x = 22, n = 0;
+        foreach (var g in Groups)
+        {
+            Text(g.Group, Role.Label, 13, x, y, 280, Tone.Faint, .04f + n * .04f, 1); y += 22;
+            float gap = 6, bw = (W - 44 - gap * (g.Cols - 1)) / g.Cols;
+            for (int i = 0; i < g.B.Length; i++)
+                Button(g.B[i].Id, g.B[i].Label, x + i % g.Cols * (bw + gap), y + i / g.Cols * 38, bw, 32, .06f + n * .04f + i * .012f, on(g.B[i].Id));
+            y += (int)Math.Ceiling(g.B.Length / (double)g.Cols) * 38 + 10;
+            n++;
+        }
+        Button("set.refresh", "Оновити з ядра", x, H - 44, 170, 30, .25f, false);
+        Text(ok ? "Зміни зберігаються одразу" : "Перемикачі вигляду працюють локально", Role.Body, 12.5f, x + 186, H - 36, W - 220, ok ? Tone.Good : Tone.Amber, .25f, 1);
     }
 }
