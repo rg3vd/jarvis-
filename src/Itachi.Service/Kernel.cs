@@ -59,6 +59,9 @@ public sealed class Kernel : IDisposable
     public Chats Chats { get; }
     public Workflows Workflows { get; }
     public Reminders Reminders { get; }
+    public Routines Routines { get; }
+    public ScreenMemory Screen { get; }
+    public Alerts Alerts { get; }
     /// <summary>How many of ITACHI's own windows can be closed right now, as the screen reports it; -1 when it doesn't say.</summary>
     public int Panels { get; set; } = -1;
     public Connectors? Connectors { get; set; }
@@ -79,7 +82,7 @@ public sealed class Kernel : IDisposable
         Briefer = new(Settings, Db, Clock, Missions); Attention = new(Db, Settings, Clock); Keeper = new(Settings, Attention, Clock); Predictor = new(Memory); Secrets = new(Path.Combine(data, "secrets")); Usage = new(Db, Settings, Clock);
         if (Settings.Get("models.folder") is { Length: > 0 } models && Directory.Exists(models)) Paths.Models = models; Cloud = new(Settings, Secrets, Usage); Local = new(Settings); Local.Loading += () => { if (Clock.Now < TalkingUntil) Core("step", "Loading the local model"); }; Cortex = new(minds?.Invoke(this) ?? [Local, Cloud], Settings, Usage);
         Pipe = new(Handle); Pipe.Failed += (w, e) => Log.Error("pipe " + w, e); Events.Failed += (w, e) => Log.Error("event " + w, e);
-        Hands = new(new PipePointer(Pipe)); Assistant = new(this); Explainer = new(this); Chats = new(this); Workflows = new(this); Reminders = new(this); MoreTools.AddRange(Chats.Tools());
+        Hands = new(new PipePointer(Pipe)); Assistant = new(this); Explainer = new(this); Chats = new(this); Workflows = new(this); Reminders = new(this); Routines = new Routines(this).Watch(); Screen = new ScreenMemory(this); Alerts = new Alerts(this); MoreTools.AddRange(Chats.Tools());
     }
 
     sealed class PipePointer(PipeServer pipe) : IPointer
@@ -125,6 +128,9 @@ public sealed class Kernel : IDisposable
             new("Скарбнички", $"{Missions.All(false).Count} місій", Missions.All().FirstOrDefault() is { } m ? m.Title : "жодної активної цілі"),
             new("Нічні завдання", Settings.Flag("overnight.enabled") ? "нічний режим увімкнено" : "нічний режим вимкнено", $"{Overnight.Pending().Count} очікує виконання вночі"),
             new("Диск", around.FreeGb is { } g ? $"{g:0} ГБ вільно" : "невідомо", forecast is { } f ? $"заповниться приблизно {Phrase.Day(f, now)}" : "прогнозу заповнення немає"),
+            new("Рутини", $"{Routines.Active().Count} активних", Routines.All().Count == 0 ? "жодної ще немає" : $"наступна: {Routines.All().First().Name}"),
+            new("Пам'ять екрана", Screen.On ? $"увімкнена, {Screen.Count} записів" : "вимкнена", Screen.On ? "лише текст, усе локально" : "увімкніть, якщо потрібен пошук «де я бачив»"),
+            new("Приватність", Settings.Flag("stream.mode") ? "стрім-режим: екран сховано" : "звичайний", Settings.Flag("stream.mode") ? "HUD, сповіщення й брифінги приховано" : ""),
             new("Підключення", (around.BrokenConnectors?.Count ?? 0) == 0 ? "усі працюють" : $"{around.BrokenConnectors!.Count} зламано", ""),
             new("Рішення", $"{Convert.ToInt32(Db.Scalar("SELECT COUNT(*) FROM decisions"))} записано", "журнал рушія рішень"),
         ];

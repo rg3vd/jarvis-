@@ -74,6 +74,8 @@ public sealed class Attention(Db db, Settings settings, IClock clock)
 {
     public (Quiet Mode, string? Why) Mode(Presence? p)
     {
+        // The stream shield: the owner asked to show this PC to an audience, so nothing personal may appear or be said.
+        if (settings.Flag("stream.mode")) return (Quiet.Privacy, "stream mode");
         if (Enum.TryParse<Quiet>(settings.Get("quiet.mode"), true, out var m) && m != Quiet.None && (settings.Get("quiet.until") is not { } u || DateTimeOffset.Parse(u, System.Globalization.CultureInfo.InvariantCulture) > clock.Now)) return (m, "you asked for it");
         if (p == null) return (Quiet.None, null);
         if (p.RecordingNow || p.Activity.Kind == Doing.Recording) return (Quiet.Recording, "a recording is running");
