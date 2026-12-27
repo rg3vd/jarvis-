@@ -55,11 +55,14 @@ public sealed partial class App
     void TellPanels() { var n = _panels.Count(p => p.Leaving < 0 && p is not Review && p.Id != "dock" && !(_hud && Fixed(p.Id))); if (n == _told || !_online) return; _told = n; _ = Send("panels", new { n }); }
 
     /// <summary>Real work, step by step, as the core reports it.</summary>
-    void TaskNow(string title, string[] items, int at, string state)
+    void TaskNow(string title, string[] items, int at, string state, string[]? marks = null)
     {
-        if (_hidden || items.Length == 0) return; _demoSteps = 0; _mark = null; var over = state != "working"; var same = Of("steps") is Steps { Leaving: < 0, Demo: false } o && o.Title == title && o.Items.SequenceEqual(items);
-        if (same) { var s = (Steps)Of("steps")!; if (at > s.At && !over) _s.Play("tick"); s.At = at; s.State = state; s.Until = over ? _now + (state == "done" ? 6 : 14) : double.MaxValue; }
-        else Open(new Steps(_e, _t) { Title = title, Items = items, At = at, State = state }, over ? state == "done" ? 6 : 14 : 0);
+        if (_hidden || items.Length == 0) return; _demoSteps = 0; _mark = null; var over = state != "working";
+        // What reality answered per step, marked plainly: done ✓, failed ✗, on its way ▸.
+        var shown = marks != null && marks.Length == items.Length ? items.Select((s, i) => marks[i] switch { "done" => "✓ " + s, "failed" => "✗ " + s, "active" => "▸ " + s, _ => s }).ToArray() : items;
+        var same = Of("steps") is Steps { Leaving: < 0, Demo: false } o && o.Title == title && o.Items.Length == items.Length;
+        if (same) { var s = (Steps)Of("steps")!; if (at > s.At && !over) _s.Play("tick"); s.At = at; s.State = state; if (!shown.SequenceEqual(s.Items)) { s.Items = shown; Touch(s); } s.Until = over ? _now + (state == "done" ? 6 : 14) : double.MaxValue; }
+        else Open(new Steps(_e, _t) { Title = title, Items = shown, At = at, State = state }, over ? state == "done" ? 6 : 14 : 0);
     }
 
     // ---- the window thread: a small window that holds the keyboard while you type ----

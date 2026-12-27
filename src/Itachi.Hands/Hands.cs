@@ -123,7 +123,10 @@ public sealed partial class HandsService(IPointer? pointer = null)
             if (Win.LastInput() != input) { pointer?.Clear(); return new(false, "You took over, so I stopped."); }
             if (!Still(t) && await Task.Run(() => Again(t), c) is { } moved) { t = moved; if (pointer != null) { pointer.Mark("box", t, null); await Task.Delay(pointer.Move(t.Cx, t.Cy) + 40, c); } } // a new message can push a chat down while the pointer is on its way
             if (!Still(t)) { pointer?.Clear(); return new(false, $"“{short_}” moved or changed before I could press it, so I didn't."); }
-            c.ThrowIfCancellationRequested(); pointer?.Press();
+            c.ThrowIfCancellationRequested();
+            // A breath before the press: the owner sees what is about to happen and can still take over.
+            if (pointer != null) { var at = Win.LastInput(); await Task.Delay(160, c); if (Win.LastInput() != at) { pointer?.Clear(); return new(false, "You took over, so I stopped."); } }
+            pointer?.Press();
             var own = t.Element != null && t.Kind is not ("row" or "text") && Invoke(t.Element); if (!own && !await Click(t, c)) { pointer?.Clear(); throw new InvalidOperationException("Something is covering it."); } var how = own ? "its own action" : "a click"; _sight = null;
             async Task<bool> Changed(int n) { for (int i = 0; i < n; i++) { await Task.Delay(110, c); if (Win.Title(t.Window) != title || Win.GetForegroundWindow() != t.Window || Snapshot(t.Window) != before) return true; } return false; }
             var seen = await Changed(own && t.Kind == "link" ? 10 : 14);
@@ -171,6 +174,13 @@ public sealed partial class HandsService(IPointer? pointer = null)
             return new(true, ok ? "Typed." : "Typed, but I couldn't read the field back to check.", ok, new { characters = text.Length });
         }
         finally { One.Release(); }
+    }
+
+    /// <summary>Reads a field's current value back, so a step can be verified against reality instead of trusted.</summary>
+    public async Task<(bool Found, string? Value, string Name)> ReadField(string label, nint window, CancellationToken c = default)
+    {
+        var (t, _) = await Find(label, window, true, false, c);
+        return t?.Element is { } el ? (true, Value(el), t.Name) : (false, null, label);
     }
 
     /// <summary>Presses a key combination such as ctrl+s. Combinations that answer ITACHI's own questions are refused.</summary>
@@ -253,6 +263,25 @@ public sealed partial class HandsService(IPointer? pointer = null)
         }); t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(8000); _read = DateTime.Now; return _apps = list;
     }
 
+    static readonly Dictionary<string, string> Purpose = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["chrome"] = "веббраузер", ["edge"] = "веббраузер", ["firefox"] = "веббраузер", ["brave"] = "веббраузер", ["opera"] = "веббраузер",
+        ["visual studio code"] = "редактор коду", ["notepad"] = "текстовий редактор", ["obs studio"] = "запис відео і стріми", ["blender"] = "3D-моделювання",
+        ["photoshop"] = "обробка зображень", ["premiere"] = "монтаж відео", ["after effects"] = "анімація та ефекти", ["audacity"] = "редагування звуку",
+        ["vlc"] = "відеоплеєр", ["spotify"] = "музика", ["steam"] = "ігри", ["calculator"] = "калькулятор", ["calendar"] = "календар", ["mail"] = "пошта",
+        ["teams"] = "спілкування", ["telegram"] = "месенджер", ["whatsapp"] = "месенджер", ["zoom"] = "відеодзвінки",
+    };
+
+    /// <summary>The catalog of installed programs: what can be opened, and what each is for. Filtered by words when given.</summary>
+    public static List<(string Name, string Purpose, string Id)> Catalog(string? query = null)
+    {
+        var all = Apps().Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase)).ToList();
+        IEnumerable<(string Name, string Id, double Score)> ranked = string.IsNullOrWhiteSpace(query)
+            ? all.Select(a => (a.Name, a.Id, 1.0))
+            : all.Select(a => (a.Name, a.Id, Match.Score(query!, a.Name))).Where(x => x.Score >= .6).OrderByDescending(x => x.Score);
+        return [.. ranked.Take(150).Select(a => { var hit = Purpose.FirstOrDefault(p => a.Name.Contains(p.Key, StringComparison.OrdinalIgnoreCase)); return (a.Name, hit.Key != null ? hit.Value : "", a.Id); })];
+    }
+
     public async Task<Outcome> Open(string app, CancellationToken c = default)
     {
         var q = Match.Norm(app); if (Nick.TryGetValue(q, out var full)) q = full;
@@ -267,6 +296,123 @@ public sealed partial class HandsService(IPointer? pointer = null)
             if (Desk.All().FirstOrDefault(x => !was.Contains(x.Handle) && !Desk.Own.Contains(x.Pid)) is { } n) return new(true, $"{pick.Name} is open.", true, new { n.Title, n.App, ms = w.ElapsedMilliseconds });
         }
         return new(true, $"I started {pick.Name}, but no window has appeared yet.", false, new { pick.Id });
+    }
+
+    // ---------------------------------------------------------------- browser tabs
+
+    /// <summary>One browser tab: its number, title, whether it is the active one, and where it sits.</summary>
+    public sealed record TabInfo(int Index, string Title, bool Active, int X, int Y, int W, int H)
+    {
+        internal IUIAutomationElement? Element { get; init; }
+    }
+
+    static nint BrowserHandle(nint h)
+    {
+        if (h != 0 && Browser(h)) return h;
+        var front = Win.GetForegroundWindow(); if (front != 0 && Browser(front)) return front;
+        return Desk.All().FirstOrDefault(w => Browser(w.Handle) && !Desk.Own.Contains(w.Pid))?.Handle ?? 0;
+    }
+
+    /// <summary>The open tabs of a browser window, left to right, with the active one marked.</summary>
+    public List<TabInfo> TabList(nint h)
+    {
+        Guard(h);
+        var req = Uia.Auto.CreateCacheRequest();
+        foreach (var p in new[] { UIA_PropertyIds.UIA_NamePropertyId, UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_PropertyIds.UIA_BoundingRectanglePropertyId, UIA_PropertyIds.UIA_IsOffscreenPropertyId, UIA_PropertyIds.UIA_IsEnabledPropertyId, UIA_PropertyIds.UIA_SelectionItemIsSelectedPropertyId }) req.AddProperty(p);
+        var cond = Uia.Auto.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_TabItemControlTypeId);
+        var raw = new List<TabInfo>();
+        try
+        {
+            var all = Uia.Auto.ElementFromHandle(h).FindAllBuildCache(TreeScope.TreeScope_Descendants, cond, req);
+            for (int i = 0; i < Math.Min(all.Length, 80); i++)
+            {
+                var e = all.GetElement(i);
+                try
+                {
+                    if (e.CachedIsOffscreen != 0 || e.CachedIsEnabled == 0) continue;
+                    var r = e.CachedBoundingRectangle; if (r.right - r.left < 20 || r.bottom - r.top < 8) continue;
+                    var sel = e.GetCachedPropertyValue(UIA_PropertyIds.UIA_SelectionItemIsSelectedPropertyId);
+                    raw.Add(new(0, string.Join(' ', (e.CachedName ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), sel is int iv ? iv != 0 : sel is bool bv && bv, r.left, r.top, r.right - r.left, r.bottom - r.top) { Element = e });
+                }
+                catch (COMException) { }
+            }
+        }
+        catch (COMException) { }
+        return [.. raw.OrderBy(t => t.X).ThenBy(t => t.Y).Select((t, i) => t with { Index = i + 1 })];
+    }
+
+    /// <summary>Switches to a tab by number or by words in its title, and verifies it is really in front.</summary>
+    public async Task<Outcome> SwitchTab(nint h, string? title = null, int? index = null, CancellationToken c = default)
+    {
+        Guard(h);
+        var tabs = TabList(h);
+        if (tabs.Count == 0) return new(false, "I can't see any browser tabs to switch between.");
+        TabInfo? pick = null;
+        if (index is { } n) { if (n < 1 || n > tabs.Count) return new(false, $"There are {tabs.Count} tabs, so number {n} isn't one of them."); pick = tabs[n - 1]; }
+        else if (!string.IsNullOrWhiteSpace(title))
+        {
+            var scored = tabs.Select(t => (t, s: Match.Score(title!, t.Title))).Where(x => x.s >= .6).OrderByDescending(x => x.s).ToList();
+            if (scored.Count == 0) return new(false, $"No tab like \u201c{title}\u201d is open.", Evidence: new { tabs = tabs.Select(t => t.Title) });
+            if (scored.Count > 1 && scored[0].s - scored[1].s < .03) return new(false, "Several tabs fit that name.", Evidence: new { tabs = scored.Select(x => x.t.Title) });
+            pick = scored[0].t;
+        }
+        else return new(false, "Give a tab number or part of its title.");
+        if (pick.Active) return new(true, $"Tab \u201c{pick.Title}\u201d is already in front.", true);
+        var target = new Target(pick.Title, "tab", pick.X, pick.Y, pick.W, pick.H, 1, "uia") { Element = pick.Element, Window = h };
+        var o = await Press(target, c);
+        return o.Ok ? new(true, $"Tab \u201c{pick.Title}\u201d is in front.", o.Verified, o.Evidence) : o;
+    }
+
+    /// <summary>The address the browser shows now, read from its address bar when it describes itself.</summary>
+    public string? CurrentUrl(nint h)
+    {
+        try
+        {
+            foreach (var t in Scan(h, "address", true, out _, true))
+                try { if (t.Element?.GetCurrentPattern(UIA_PatternIds.UIA_ValuePatternId) is IUIAutomationValuePattern v && v.CurrentValue is { Length: > 0 } s) return s; } catch (COMException) { }
+        }
+        catch (COMException) { }
+        return null;
+    }
+
+    /// <summary>Navigates the current tab by typing the address into the address bar, like the owner would.</summary>
+    public async Task<Outcome> GoTo(string url, nint h = 0, CancellationToken c = default)
+    {
+        if (!Uri.TryCreate(url.Contains("://") ? url : "https://" + url, UriKind.Absolute, out var u) || u.Scheme is not ("https" or "http")) return new(false, "That isn't a web address I can open.");
+        var handle = BrowserHandle(h);
+        if (handle == 0) return await Browse(u.AbsoluteUri, c); // no browser window yet: the default browser opens one
+        Guard(handle);
+        if (!await Desk.Focus(handle, c)) return new(false, "I couldn't bring the browser to the front.");
+        var before = Win.Title(handle);
+        var bar = await Keys("ctrl+l", handle, c); if (!bar.Ok) return bar;
+        foreach (var part in u.AbsoluteUri.Chunk(24))
+        {
+            c.ThrowIfCancellationRequested();
+            var inputs = new List<Win.INPUT>();
+            foreach (var ch in part) { inputs.Add(Uni(ch, false)); inputs.Add(Uni(ch, true)); }
+            if (Win.SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Win.INPUT>()) != inputs.Count) return new(false, "Windows blocked the address.");
+            await Task.Delay(18, c);
+        }
+        var enter = await Keys("enter", handle, c); if (!enter.Ok) return enter;
+        for (int i = 0; i < 30; i++)
+        {
+            await Task.Delay(140, c); c.ThrowIfCancellationRequested();
+            var now = Win.Title(handle); var addr = CurrentUrl(handle);
+            if ((addr != null && addr.Contains(u.Host, StringComparison.OrdinalIgnoreCase)) || (now.Length > 0 && now != before)) return new(true, $"Opened {u.Host}.", true, new { title = now, url = addr });
+        }
+        return new(true, $"I navigated to {u.Host}, but I can't confirm it loaded.", false, new { title = Win.Title(handle) });
+    }
+
+    /// <summary>Opens a new tab and, when an address is given, navigates it there.</summary>
+    public async Task<Outcome> NewTab(string url, nint h = 0, CancellationToken c = default)
+    {
+        var handle = BrowserHandle(h);
+        if (handle == 0) return await Browse(url, c);
+        if (!await Desk.Focus(handle, c)) return new(false, "I couldn't bring the browser to the front.");
+        var keys = await Keys("ctrl+t", handle, c); if (!keys.Ok) return keys;
+        await Task.Delay(250, c);
+        if (string.IsNullOrWhiteSpace(url)) return new(true, "New tab opened.", keys.Verified);
+        return await GoTo(url, handle, c);
     }
 
     public async Task<Outcome> Browse(string url, CancellationToken c = default)

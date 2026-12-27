@@ -11,12 +11,12 @@ public sealed class Rig : IDisposable
 {
     public FakeClock Clock = new(Local(new DateTime(2026, 12, 18, 15, 10, 0)));
     public string File = Path.Combine(Path.GetTempPath(), "itachi-test-" + Guid.NewGuid().ToString("n"), "t.db");
-    public Db Db = null!; public EventLog Events = null!; public Settings Settings = null!; public Memory Memory = null!; public Work Work = null!; public Missions Missions = null!; public Shops Shops = null!; public OvernightQueue Overnight = null!; public GuardianService Guardian = null!; public Attention Attention = null!;
+    public Db Db = null!; public EventLog Events = null!; public Settings Settings = null!; public Memory Memory = null!; public Work Work = null!; public Missions Missions = null!; public Shops Shops = null!; public OvernightQueue Overnight = null!; public GuardianService Guardian = null!; public Attention Attention = null!; public AgentRuns Agents = null!; public FilePlans FilePlans = null!;
     static DateTimeOffset Local(DateTime d) => new(d, TimeZoneInfo.Local.GetUtcOffset(d));
     public Rig() => Open();
     public void Open()
     {
-        Db = new(File); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Missions = new(Db, Events, Clock); Shops = new(Db, Events, Clock); Overnight = new(Db, Events, Clock); Guardian = new(Db, Events, Settings, Clock); Attention = new(Db, Settings, Clock);
+        Db = new(File); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Missions = new(Db, Events, Clock); Shops = new(Db, Events, Clock); Overnight = new(Db, Events, Clock); Guardian = new(Db, Events, Settings, Clock); Attention = new(Db, Settings, Clock); Agents = new(Db, Events, Clock); FilePlans = new(Db, Events, Clock);
     }
     public void Restart() { Db.Dispose(); Open(); }
     public Plan Plan(params Core.Planning.Span[] busy) => Planner.Make(Clock.Now, Work.All(), Work.Deps(), new(Routine.From(Settings), busy));
@@ -513,6 +513,96 @@ public class DecisionTests
         r.Restart(); var log2 = new DecisionLog(r.Db, r.Events, r.Clock);
         Assert.Single(log2.Recent()); Assert.Equal(1, log2.CountRecommendedSimilar("PlayStation 5"));
         Assert.Equal(0, log2.CountRecommendedSimilar("телевізор"));
+    }
+}
+
+public class AgentWorkTests
+{
+    [Fact] public void Verify_checks_reality_not_words()
+    {
+        Assert.True(Verify.Check("title", "Документи", "Documents — Word"));
+        Assert.True(Verify.Check("field", "iva petrenko", "Ім\u2019я: Iva Petrenko"));
+        Assert.True(Verify.Check("text", "quiet office", "This is a Quiet   Office"));
+        var probe = Path.Combine(Path.GetTempPath(), "itachi-verify-" + Guid.NewGuid().ToString("n") + ".txt");
+        File.WriteAllText(probe, "x");
+        try { Assert.True(Verify.Check("file_exists", probe, null)); } finally { File.Delete(probe); }
+        Assert.False(Verify.Check("file_exists", probe, null));
+        Assert.True(Verify.Check("volume_is", "50", null, 50.8)); Assert.False(Verify.Check("volume_is", "50", null, 74));
+        Assert.False(Verify.Check("title", "Something else", "Documents — Word"));
+        Assert.False(Verify.Check("unknown_kind", "x", "x"));
+    }
+
+    [Fact] public void Organizer_groups_files_and_never_overwrites()
+    {
+        using var r = new Rig();
+        var dir = Path.Combine(Path.GetTempPath(), "itachi-org-" + Guid.NewGuid().ToString("n"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var a = Path.Combine(dir, "screenshot.png"); var b = Path.Combine(dir, "scan.PNG"); var m = Path.Combine(dir, "movie.MP4"); var d = Path.Combine(dir, "договір.pdf"); var x = Path.Combine(dir, "notes.txt");
+            foreach (var f in new[] { a, b, m, d, x }) File.WriteAllText(f, "x");
+            var now = DateTimeOffset.Now;
+            FileStub Stub(string p) => new(p, Path.GetExtension(p), now);
+            var plan = Organizer.Plan(new[] { Stub(a), Stub(b), Stub(m), Stub(d), Stub(x) }, dir, "type");
+            Assert.Equal(5, plan.Count);
+            Assert.Equal(Path.Combine(dir, "Images", "screenshot.png"), plan[0].Dest);
+            Assert.Equal(Path.Combine(dir, "Images", "scan (2).PNG"), plan[1].Dest);
+            Assert.Equal(Path.Combine(dir, "Video", "movie.MP4"), plan[2].Dest);
+            Assert.Equal(Path.Combine(dir, "Documents", "договір.pdf"), plan[3].Dest);
+            Assert.Equal(Path.Combine(dir, "Other", "notes.txt"), plan[4].Dest);
+            Assert.All(plan, o => Assert.Equal("move", o.Op));
+            Directory.CreateDirectory(Path.Combine(dir, "Images")); File.WriteAllText(Path.Combine(dir, "Images", "screenshot.png"), "y");
+            var plan2 = Organizer.Plan(new[] { Stub(a) }, dir, "type");
+            Assert.Equal(Path.Combine(dir, "Images", "screenshot (2).png"), plan2[0].Dest);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact] public void AgentRuns_checkpoint_close_and_fileplans_lifecycle()
+    {
+        using var r = new Rig();
+        var run = r.Agents.Create("browser", "Знайти PS5 нижче 18000", "payload", "tab rozetka");
+        Assert.Equal("open", run.Status);
+        r.Agents.Checkpoint(run.Id, "tab moyo", "timeout");
+        var after = r.Agents.Get(run.Id)!;
+        Assert.Equal("tab moyo", after.NextStep); Assert.Equal("timeout", after.LastError);
+        Assert.Equal(run.Id, r.Agents.LatestOpen()!.Id);
+        try { r.Agents.Close(run.Id, "running"); Assert.Fail("close to running must be refused"); } catch (ArgumentException) { }
+        r.Agents.Close(run.Id, "done");
+        Assert.Null(r.Agents.LatestOpen());
+        try { r.Agents.Create("browser", "", ""); Assert.Fail("empty goal must be refused"); } catch (ArgumentException) { }
+
+        var plan = r.FilePlans.Create("[{\"op\":\"move\",\"source\":\"a\",\"dest\":\"b\"}]");
+        Assert.Equal("planned", plan.Status);
+        r.FilePlans.SetStatus(plan.Id, "done");
+        Assert.Equal("done", r.FilePlans.Get(plan.Id)!.Status);
+        r.FilePlans.SetStatus(plan.Id, "undone");
+        Assert.Equal("undone", r.FilePlans.Get(plan.Id)!.Status);
+        try { r.FilePlans.SetStatus(plan.Id, "bogus"); Assert.Fail("unknown status refused"); } catch (ArgumentException) { }
+    }
+
+    [Theory] [InlineData("browse")] [InlineData("research")] [InlineData("report")]
+    public void Overnight_accepts_all_kinds(string kind)
+    {
+        using var r = new Rig();
+        var job = r.Overnight.Enqueue(kind, "thing", "{}");
+        Assert.Equal(kind, job.Kind);
+        Assert.Equal(job.Id, r.Overnight.Pending().Single().Id);
+    }
+
+    [Fact] public void Overnight_recovers_stale_running_jobs()
+    {
+        using var r = new Rig();
+        var job = r.Overnight.Enqueue("browse", "thing", "{}");
+        r.Overnight.Mark(job.Id, "running", null);
+        Assert.Equal(0, r.Overnight.Pending().Count);
+        Assert.Equal(0, r.Overnight.RecoverStale()); // fresh — not stale yet
+        r.Clock.Advance(TimeSpan.FromHours(3));
+        Assert.Equal(1, r.Overnight.RecoverStale());
+        var back = r.Overnight.Pending().Single();
+        Assert.Equal("pending", back.Status);
+        Assert.Equal(job.Id, back.Id);
+        Assert.NotEmpty(r.Events.Recent("overnight.recovered"));
     }
 }
 

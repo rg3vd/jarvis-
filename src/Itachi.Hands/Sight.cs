@@ -124,6 +124,47 @@ public sealed partial class HandsService
 
     static async Task<List<Target>> Lines(nint h) => [.. (await Ocr.Read(h)).GroupBy(x => x.Line).Select(g => { int x = g.Min(a => a.X), y = g.Min(a => a.Y); return new Target(string.Join(' ', g.Select(a => a.Text)), "text", x, y, g.Max(a => a.X + a.W) - x, g.Max(a => a.Y + a.H) - y, .9, "ocr") { Window = h }; }).Where(t => t.Name.Length > 1)];
 
+    /// <summary>One field of a form: its own name, the label written near it, and what it currently holds. Passwords are listed masked, never read.</summary>
+    public sealed record FormField(string Name, string? Label, string Kind, bool Password, string? Value);
+
+    /// <summary>A structured snapshot of a window's fields, with the label written nearest each: what a form asks, in the order it asks it.</summary>
+    public async Task<List<FormField>> Form(nint h, CancellationToken c = default)
+    {
+        Guard(h);
+        var fields = await Task.Run(() => Scan(h, "", true, out _, true), c);
+        var words = await Within(() => Words(h, [.. fields]), Patience, c) ?? [];
+        string? LabelOf(Target f)
+        {
+            Target? best = null; var score = double.MaxValue;
+            foreach (var w in words)
+            {
+                if (w.Y + w.H <= f.Y)
+                {
+                    var gap = f.Y - (w.Y + w.H);
+                    if (gap < 70 && w.Cx >= f.X - 24 && w.Cx <= f.X + f.W + 24 && gap < score) { best = w; score = gap; }
+                }
+                else if (w.X + w.W <= f.X + 4 && Math.Abs(w.Cy - f.Cy) < 22 && f.X - (w.X + w.W) < score) { best = w; score = f.X - (w.X + w.W); }
+            }
+            return best?.Name;
+        }
+        var list = fields.Select(f => new FormField(f.Name, LabelOf(f), f.Kind, false, f.Element is { } el && Value(el) is { } v ? (v.Length > 80 ? v[..80] : v) : null)).ToList();
+        // Password fields are listed (masked) so the agent knows one is there without ever seeing it.
+        try
+        {
+            var req = Uia.Auto.CreateCacheRequest();
+            foreach (var p in new[] { UIA_PropertyIds.UIA_NamePropertyId, UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_PropertyIds.UIA_BoundingRectanglePropertyId, UIA_PropertyIds.UIA_IsOffscreenPropertyId }) req.AddProperty(p);
+            var cond = Uia.Auto.CreateAndCondition(Uia.Auto.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_EditControlTypeId), Uia.Auto.CreatePropertyCondition(UIA_PropertyIds.UIA_IsPasswordPropertyId, true));
+            var all = Uia.Auto.ElementFromHandle(h).FindAllBuildCache(TreeScope.TreeScope_Descendants, cond, req);
+            for (int i = 0; i < Math.Min(all?.Length ?? 0, 20); i++)
+            {
+                var e = all!.GetElement(i);
+                try { var r = e.CachedBoundingRectangle; if (e.CachedIsOffscreen == 0 && r.right > r.left) list.Add(new(e.CachedName ?? "", null, "field", true, null)); } catch (COMException) { }
+            }
+        }
+        catch (COMException) { }
+        return list;
+    }
+
     /// <summary>All text a window shows, read from its own picture, so nothing lying over it gets in the way.</summary>
     public async Task<List<string>> Text(nint h) { Guard(h); return [.. (await Lines(h)).Select(t => t.Name)]; }
 

@@ -40,6 +40,10 @@ public sealed class Kernel : IDisposable
     public Shops Shops { get; }
     public DecisionLog Decisions { get; }
     public OvernightQueue Overnight { get; }
+    /// <summary>Agent goals that survive a restart (browser, workflow, overnight), so "continue" resumes them.</summary>
+    public AgentRuns Agents { get; }
+    /// <summary>File-operation previews, executed exactly as shown and kept so they can be undone.</summary>
+    public FilePlans FilePlans { get; }
     public GuardianService Guardian { get; }
     public Briefer Briefer { get; }
     public Attention Attention { get; }
@@ -75,7 +79,7 @@ public sealed class Kernel : IDisposable
     public Kernel(string data, IClock? clock = null, Func<Kernel, IEnumerable<IMind>>? minds = null)
     {
         Clock = clock ?? new SystemClock(); Started = Clock.Now; Paths.Data = data; Directory.CreateDirectory(data);
-        Db = new(Path.Combine(data, "itachi.db")); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Missions = new(Db, Events, Clock); Shops = new(Db, Events, Clock); Decisions = new(Db, Events, Clock); Overnight = new(Db, Events, Clock); Guardian = new(Db, Events, Settings, Clock);
+        Db = new(Path.Combine(data, "itachi.db")); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Missions = new(Db, Events, Clock); Shops = new(Db, Events, Clock); Decisions = new(Db, Events, Clock); Overnight = new(Db, Events, Clock); Agents = new(Db, Events, Clock); FilePlans = new(Db, Events, Clock); Guardian = new(Db, Events, Settings, Clock);
         Briefer = new(Settings, Db, Clock, Missions); Attention = new(Db, Settings, Clock); Keeper = new(Settings, Attention, Clock); Predictor = new(Memory); Secrets = new(Path.Combine(data, "secrets")); Usage = new(Db, Settings, Clock);
         if (Settings.Get("models.folder") is { Length: > 0 } models && Directory.Exists(models)) Paths.Models = models; Cloud = new(Settings, Secrets, Usage); Local = new(Settings); Local.Loading += () => { if (Clock.Now < TalkingUntil) Core("step", "Loading the local model"); }; Cortex = new(minds?.Invoke(this) ?? [Local, Cloud], Settings, Usage);
         Pipe = new(Handle); Pipe.Failed += (w, e) => Log.Error("pipe " + w, e); Events.Failed += (w, e) => Log.Error("event " + w, e);
@@ -126,6 +130,7 @@ public sealed class Kernel : IDisposable
             new("Нічні завдання", Settings.Flag("overnight.enabled") ? "нічний режим увімкнено" : "нічний режим вимкнено", $"{Overnight.Pending().Count} очікує виконання вночі"),
             new("Диск", around.FreeGb is { } g ? $"{g:0} ГБ вільно" : "невідомо", forecast is { } f ? $"заповниться приблизно {Phrase.Day(f, now)}" : "прогнозу заповнення немає"),
             new("Підключення", (around.BrokenConnectors?.Count ?? 0) == 0 ? "усі працюють" : $"{around.BrokenConnectors!.Count} зламано", ""),
+            new("Агенти", $"{Agents.OpenCount()} відкритих задач", Agents.LatestOpen()?.NextStep ?? ""),
             new("Рішення", $"{Convert.ToInt32(Db.Scalar("SELECT COUNT(*) FROM decisions"))} записано", "журнал рушія рішень"),
         ];
     }
@@ -135,8 +140,8 @@ public sealed class Kernel : IDisposable
     // ---- presentation: the one place where things become visible or audible
     public void Show(Scene s) => Pipe.Broadcast("scene", new { scene = s.Checked(Paths.In("media")) });
     public void Core(string state, string? step = null) => Pipe.Broadcast("core", new { state, step });
-    /// <summary>The steps of something being done, as they really happen. <paramref name="at"/> is the one in progress; past the end means finished.</summary>
-    public void Steps(string title, IReadOnlyList<string> items, int at, string state = "working") => Pipe.Broadcast("task", new { title, items, at, state });
+    /// <summary>The steps of something being done, as they really happen. <paramref name="at"/> is the one in progress; past the end means finished. <paramref name="marks"/> optionally says per step what reality answered: done, failed or active.</summary>
+    public void Steps(string title, IReadOnlyList<string> items, int at, string state = "working", IReadOnlyList<string>? marks = null) => Pipe.Broadcast("task", new { title, items, at, state, marks });
     public void Sound(string name) { if (Attention.Mode(Presence).Mode is Quiet.None or Quiet.Break) Pipe.Broadcast("sound", new { name }); }
     public void Mood(string mood) => Pipe.Broadcast("mood", new { mood });
 

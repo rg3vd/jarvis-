@@ -84,6 +84,45 @@ public sealed partial class HandsService
     static readonly Outcome Unarmed = new(false, "Power control is off in this copy of ITACHI.");
     [DllImport("user32.dll")] static extern bool LockWorkStation();
     [DllImport("powrprof.dll")] static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
+    /// <summary>Windows settings pages the owner may ask for by name, in Ukrainian or English. An allowlist: nothing else is opened this way.</summary>
+    public static readonly Dictionary<string, string> SettingsPages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["display"] = "ms-settings:display", ["дисплей"] = "ms-settings:display", ["екран"] = "ms-settings:display",
+        ["sound"] = "ms-settings:sound", ["звук"] = "ms-settings:sound", ["volume"] = "ms-settings:sound",
+        ["network"] = "ms-settings:network", ["мережа"] = "ms-settings:network", ["інтернет"] = "ms-settings:network", ["wifi"] = "ms-settings:network-wifi", ["wi-fi"] = "ms-settings:network-wifi",
+        ["bluetooth"] = "ms-settings:bluetooth", ["блютуз"] = "ms-settings:bluetooth",
+        ["apps"] = "ms-settings:apps", ["програми"] = "ms-settings:apps", ["встановлені програми"] = "ms-settings:appsfeatures",
+        ["windows update"] = "ms-settings:windowsupdate", ["оновлення"] = "ms-settings:windowsupdate", ["оновлення windows"] = "ms-settings:windowsupdate",
+        ["privacy"] = "ms-settings:privacy", ["приватність"] = "ms-settings:privacy",
+        ["personalization"] = "ms-settings:personalization", ["персоналізація"] = "ms-settings:personalization", ["зовнішній вигляд"] = "ms-settings:personalization",
+        ["accessibility"] = "ms-settings:easeofaccess", ["доступність"] = "ms-settings:easeofaccess", ["спеціальні можливості"] = "ms-settings:easeofaccess",
+        ["gaming"] = "ms-settings:gaming", ["ігри"] = "ms-settings:gaming",
+        ["accounts"] = "ms-settings:yourinfo", ["акаунти"] = "ms-settings:yourinfo", ["обліковий запис"] = "ms-settings:yourinfo",
+        ["notifications"] = "ms-settings:notifications", ["сповіщення"] = "ms-settings:notifications",
+        ["storage"] = "ms-settings:storagesense", ["сховище"] = "ms-settings:storagesense", ["пам'ять"] = "ms-settings:storagesense",
+        ["default apps"] = "ms-settings:defaultapps", ["програми за замовчуванням"] = "ms-settings:defaultapps",
+        ["date and time"] = "ms-settings:dateandtime", ["час і дата"] = "ms-settings:dateandtime", ["дата і час"] = "ms-settings:dateandtime",
+        ["звуку"] = "ms-settings:sound", ["дисплею"] = "ms-settings:display", ["екрана"] = "ms-settings:display", ["мережі"] = "ms-settings:network", ["інтернету"] = "ms-settings:network",
+        ["оновлень"] = "ms-settings:windowsupdate", ["приватності"] = "ms-settings:privacy", ["персоналізації"] = "ms-settings:personalization",
+        ["доступності"] = "ms-settings:easeofaccess", ["спеціальних можливостей"] = "ms-settings:easeofaccess", ["ігор"] = "ms-settings:gaming",
+        ["акаунтів"] = "ms-settings:yourinfo", ["облікового запису"] = "ms-settings:yourinfo", ["сповіщень"] = "ms-settings:notifications",
+        ["сховища"] = "ms-settings:storagesense", ["програм за замовчуванням"] = "ms-settings:defaultapps", ["часу і дати"] = "ms-settings:dateandtime", ["дати і часу"] = "ms-settings:dateandtime",
+    };
+
+    /// <summary>Opens one allowlisted Windows settings page and waits until the Settings window is really there.</summary>
+    public async Task<Outcome> OpenSettingsPage(string page, CancellationToken c = default)
+    {
+        if (!SettingsPages.TryGetValue((page ?? "").Trim(), out var uri)) return new(false, $"I don't know a settings page called \u201c{page}\u201d. Known ones: {string.Join(", ", SettingsPages.Keys.Distinct().Take(12))}…");
+        if (!InputArmed) return new(false, "Керування вікнами вимкнено в цій копії ITACHI.");
+        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose(); } catch (System.ComponentModel.Win32Exception) { return new(false, "Windows не відкрив налаштування."); }
+        for (int i = 0; i < 36; i++)
+        {
+            await Task.Delay(150, c);
+            if (Desk.All().FirstOrDefault(w => w.App.Equals("systemsettings", StringComparison.OrdinalIgnoreCase)) is { } s) return new(true, $"Налаштування відкрито: {s.Title}.", true, new { s.Title, uri });
+        }
+        return new(true, "Налаштування попросили відкрити, але вікно ще не з'явилося.", false, new { uri });
+    }
+
     public static Outcome Lock() => !PowerArmed ? Unarmed : LockWorkStation() ? new(true, "Locked.", true) : new(false, "Windows wouldn't lock.");
     public static Outcome Sleep() { if (!PowerArmed) return Unarmed; _ = Task.Delay(1500).ContinueWith(_ => SetSuspendState(false, false, false)); return new(true, "Going to sleep.", false); }
     /// <summary>Uses Windows' own countdown, so apps with unsaved work can object and the owner can still cancel.</summary>
