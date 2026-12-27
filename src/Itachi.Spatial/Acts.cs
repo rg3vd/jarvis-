@@ -10,7 +10,7 @@ namespace Itachi.Spatial;
 /// <summary>What happens when something is pressed, said, or reported by the core.</summary>
 public sealed partial class App
 {
-    Vector2? _gaze, _cursor, _cursorTo; Vector2 _cursorFrom; float _cursorT, _press = -1, _markAge; (float X, float Y, float W, float H, string? L)? _mark;
+    Vector2? _gaze, _cursor, _cursorTo; Vector2 _cursorFrom, _cursorCtrl; float _cursorT, _cursorMs = 700, _press = -1, _markAge; (float X, float Y, float W, float H, string? L)? _mark;
 
     void Boot() { CloseAll(); Hud(false); _hidden = false; _greeted = false; _eye.X.Jump(_w / 2f); _eye.Y.Jump(_h * .45f); _eye.R.Jump(168); _eye.Look(0, 0); _eye.Boot(_still ? null : _s.Play("startup")); }
     void Reached(string what)
@@ -118,6 +118,16 @@ public sealed partial class App
         }
     }
 
+    /// <summary>Sends ITACHI's pointer on a curved flight: a quadratic arc bent off the straight line, easing out so it settles gently on the target instead of landing flat.</summary>
+    void SendCursor(Vector2 to, float ms = 700)
+    {
+        _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = to; _cursorT = 0; _cursorMs = Math.Clamp(ms, 190, 1500);
+        var d = to - _cursorFrom; var len = d.Length();
+        var perp = len > 1 ? new Vector2(-d.Y / len, d.X / len) : Vector2.UnitY;
+        var side = (int)(to.X * 3 + to.Y) % 2 == 0 ? 1 : -1;
+        _cursorCtrl = _cursorFrom + d * .5f + perp * (Math.Min(150, len * .17f) * side);
+    }
+
     bool StepTask(float dt)
     {
         var m = false;
@@ -126,7 +136,7 @@ public sealed partial class App
             m = true; if (Of("steps") is not Steps { Leaving: < 0 } s) { _demoSteps = 0; _mark = null; _cursor = _cursorTo = null; }
             else if (_now > _demoAt) { s.At++; _demoSteps--; _demoAt = _now + 1.2; if (_demoSteps == 0) { _s.Play("done"); _mark = null; _cursor = _cursorTo = null; s.Until = _now + 6; } else { _s.Play("tick"); Demonstrate(s.At); } }
         }
-        if (_cursorTo is { } to) { _cursorT += dt; var q = Mo.Ease(_cursorT / .7f); _cursor = Vector2.Lerp(_cursorFrom, to, q) + new Vector2(0, -28 * MathF.Sin(q * MathF.PI)); m = true; if (_cursorT >= .7f) _cursorTo = null; }
+        if (_cursorTo is { } to) { _cursorT += dt; var dur = Math.Max(.19f, _cursorMs / 1000f); var q = Mo.Ease(_cursorT / dur); float u = 1 - q; _cursor = u * u * _cursorFrom + 2 * u * q * _cursorCtrl + q * q * to; m = true; if (_cursorT >= dur) { _cursor = to; _cursorTo = null; } }
         if (_cursor != null || _mark != null || _leaveAt > 0) { m = true; _wheelAge += dt; if (_leaveAt > 0 && _now > _leaveAt) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; _wheel = 0; } }
         if (_held) { if (_eye.State != State.Ambient || _eye.Changing) _heldAt = _now; var was = _eye.Parked; _eye.Parked = _now - _heldAt > 20; var rest = Resting; if (rest != _rested) { _rested = rest; Home(); m = true; } m |= was != _eye.Parked || !rest; } else _eye.Parked = _rested = false;
         if (_press >= 0) { m = true; if ((_press += dt) > .5f) _press = -1; }
@@ -140,7 +150,7 @@ public sealed partial class App
         var h = Native.GetForegroundWindow(); if (h == 0 || !Native.GetWindowRect(h, out var r) || r.Width < 300 || r.Height < 200) r = new RECT { Left = 400, Top = 200, Right = 1400, Bottom = 800 };
         float x = Math.Max(10, r.Left), y = Math.Max(10, r.Top), w = Math.Min(_w - 10, r.Right) - x, hh = Math.Min(Bottom - 4, r.Bottom) - y;
         (float X, float Y, float W, float H, string L)[] a = [(x, y, w, hh, "Активне вікно"), (x + w * .30f, y + 8, w * .36f, 34, "Адреса"), (x + w * .34f, y + hh * .30f, w * .30f, hh * .26f, "Канал"), (x + w * .40f, y + hh * .42f, w * .20f, hh * .18f, "Найновіше відео")]; var t = a[Math.Min(i, 3)];
-        _mark = t; _markAge = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new(t.X + t.W * .5f, t.Y + t.H * .55f); _cursorT = 0;
+        _mark = t; _markAge = 0; SendCursor(new(t.X + t.W * .5f, t.Y + t.H * .55f));
     }
 
     // ---- ITACHI's own pointer, so it is never confused with yours, and the frame around whatever it is working on ----
@@ -205,7 +215,7 @@ public sealed partial class App
                     case "close": case "cut": _step = ""; if (_eye.Deep && !_held) { _eye.Relax(); _s.Play("relax"); } if (_eye.State == State.Thinking) _eye.Set(State.Ambient); break;
                 }
                 if (_step.Length > 0) { _said = ""; _capAge = 0; _cap.To = 1; _capTill = 0; } else if (_said.Length == 0) _cap.To = 0; Home(); break;
-            case "task": TaskNow(d.Str("title") ?? "", d.TryGetProperty("items", out var its) ? [.. its.EnumerateArray().Select(x => x.GetString() ?? "")] : [], (int)(d.Num("at") ?? 0), d.Str("state") ?? "working"); break;
+            case "task": TaskNow(d.Str("title") ?? "", d.TryGetProperty("items", out var its) ? [.. its.EnumerateArray().Select(x => x.GetString() ?? "")] : [], (int)(d.Num("at") ?? 0), d.Str("state") ?? "working", d.TryGetProperty("marks", out var mk) && mk.ValueKind == JsonValueKind.Array ? [.. mk.EnumerateArray().Select(x => x.GetString() ?? "")] : null); break;
             case "sound": if (!_hidden && Map(d.Str("name")) is { } s) _s.Play(s); break;
             case "volume": _s.Volume = (float)(d.Num("interface") ?? _s.Volume); _s.Muted = d.Bool("mute") ?? _s.Muted; break;
             case "mood":
@@ -224,7 +234,7 @@ public sealed partial class App
             case "eye": _e.Original = d.Str("kind") == "original"; break;
             case "sharingan": Sharingan(d.Bool("on") == true, d.Str("clip"), (float)(d.Num("gain") ?? .9)); break;
             case "pointer.scroll": _leaveAt = 0; _wheel = d.Bool("down") == true ? 1 : -1; _wheelAge = 0; break;
-            case "pointer.move": if (_hud) Hud(false); _leaveAt = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new((float)d.Num("x")!, (float)d.Num("y")!); _cursorT = 0; break;
+            case "pointer.move": if (_hud) Hud(false); _leaveAt = 0; SendCursor(new((float)d.Num("x")!, (float)d.Num("y")!), (float)(d.Num("ms") ?? 700)); break;
             case "pointer.press": _press = 0; break;
             case "pointer.mark": if (_hud) Hud(false); _leaveAt = 0; _markKind = d.Str("kind") ?? "box"; _mark = ((float)d.Num("x")!, (float)d.Num("y")!, (float)d.Num("w")!, (float)d.Num("h")!, d.Str("label")); _markAge = 0; break;
             case "pointer.clear": if (d.Bool("now") == true) { _leaveAt = 0; _mark = null; _cursor = _cursorTo = null; } else if (_cursor != null || _mark != null) _leaveAt = _now + (_cursor != null ? 1.8 : Math.Max(.35, 1.0 - _markAge)); break; // it lingers a moment, so the owner sees where it worked
@@ -237,7 +247,7 @@ public sealed partial class App
     }
     bool _guiding, _inTurn;
     /// <summary>Takes the pointer to what is being talked about. It moves over ITACHI's own window only, and never touches the owner's mouse.</summary>
-    void Lead() { if (Of("guide") is not GuidePanel { Leaving: < 0 } p || p.Spot() is not { } at) return; _guiding = true; _mark = null; _leaveAt = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new(p.X.To + at.X, p.Y.To + at.Y); _cursorT = 0; }
+    void Lead() { if (Of("guide") is not GuidePanel { Leaving: < 0 } p || p.Spot() is not { } at) return; _guiding = true; _mark = null; _leaveAt = 0; SendCursor(new(p.X.To + at.X, p.Y.To + at.Y)); }
     static string? Map(string? n) => n switch { "listen" => "listen", "heard" => "wake", "start" => "task", "reveal" => "reveal", "tick" or "agent" => "tick", "done" => "done", "warn" or "error" => "warning", "dismiss" => "dismiss", _ => null };
 
     /// <summary>Checks a scene and reads its picture away from the drawing thread, then shows it.</summary>

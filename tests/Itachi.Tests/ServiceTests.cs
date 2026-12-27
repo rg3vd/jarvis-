@@ -187,4 +187,55 @@ public class ServiceTests : IDisposable
     }
 
     [Fact] public async Task Capacity_is_answered_by_planning() { await Ask("new video: building a local agent, Monday"); var n = k.Work.All().Count; var r = await Ask("can I take a sponsorship due tomorrow"); Assert.DoesNotContain("Yes", r.Text); Assert.Equal(n, k.Work.All().Count); Assert.StartsWith("Yes", (await Ask("can I take a sponsorship due January 20")).Text); }
+
+    [Fact] public void ExtractPrices_picks_cheapest_real_price_and_ignores_installments()
+    {
+        var price = AgentOps.ExtractPrices(["Sony PlayStation 5 Slim 1TB — 24 999 ₴", "або 1 999 ₴/міс на 12 місяців", "PlayStation 5 — 23 499 ₴"], "PlayStation 5");
+        Assert.Equal(23499, price);
+        Assert.Null(AgentOps.ExtractPrices(["Тут нічого немає"], "PlayStation 5"));
+    }
+
+    [Fact] public void Shop_route_starts_with_rozetka_and_has_real_search_urls()
+    {
+        var route = Shops.Route("PlayStation 5", 5);
+        Assert.Equal(5, route.Count);
+        Assert.Equal("Rozetka", route[0].Store);
+        Assert.All(route, s => Assert.Contains("playstation", s.Url, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(route.Count, route.Select(s => s.Store).Distinct().Count());
+        Assert.All(route, s => Assert.StartsWith("https://", s.Url));
+    }
+
+    [Fact] public void File_ops_refuse_outside_roots_and_duplicate_destinations()
+    {
+        var outside = Path.Combine(Path.GetTempPath(), "itachi-outside-" + Guid.NewGuid().ToString("n") + ".txt");
+        File.WriteAllText(outside, "x");
+        try
+        {
+            Assert.False(AgentOps.UnderRoots(k, Paths.Data));
+            var err = AgentOps.ValidateOps(k, [new("move", outside, Path.Combine(Files.Downloads, "x.txt"))], true);
+            Assert.NotNull(err); Assert.Contains("outside", err, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { File.Delete(outside); }
+
+        var dir = Path.Combine(Files.Downloads, "itachi-fops-" + Guid.NewGuid().ToString("n"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var a = Path.Combine(dir, "a.txt"); var b = Path.Combine(dir, "b.txt");
+            File.WriteAllText(a, "a"); File.WriteAllText(b, "b");
+            var dest = Path.Combine(dir, "sub", "same.txt");
+            var dup = AgentOps.ValidateOps(k, [new("move", a, dest), new("copy", b, dest)], true);
+            Assert.NotNull(dup); Assert.Contains("same destination", dup, StringComparison.OrdinalIgnoreCase);
+
+            var moved = Path.Combine(dir, "moved.txt");
+            var ops = new FileOp[] { new("move", a, moved) };
+            Assert.Null(AgentOps.ValidateOps(k, ops, true));
+            var (done, error) = AgentOps.Apply(ops);
+            Assert.Null(error); Assert.Equal(1, done); Assert.True(File.Exists(moved)); Assert.False(File.Exists(a));
+            var (undone, uerr) = AgentOps.Restore(ops);
+            Assert.Null(uerr); Assert.Equal(1, undone); Assert.True(File.Exists(a)); Assert.False(File.Exists(moved));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 }

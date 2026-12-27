@@ -50,6 +50,23 @@ public sealed partial class Assistant
                 if (k.Guardian.Halted) { k.Guardian.Resume(Origin.Owner); if (_left == null && _cut == null) return Say("I'm working again.", "Main wapas kaam par hoon.", "मैं फिर से काम पर हूँ।"); }
                 if (_left is { } l) { _left = null; return await Steps(l.Name, l.Left, l.All.Length - l.Left.Length, g, c, l.All); }
                 if (_cut is { } q) { _cut = null; return await Deep(q, Router.Language(q), c); }
+                if (k.Agents.LatestOpen("workflow") is { } wr)
+                {
+                    (string[] Left, string[] All, string? Nm)? parked = null;
+                    try
+                    {
+                        var p = Json.Read<System.Text.Json.JsonElement>(wr.Payload);
+                        parked = ([.. p.GetProperty("left").EnumerateArray().Select(x => x.GetString()!)], [.. p.GetProperty("all").EnumerateArray().Select(x => x.GetString()!)], p.TryGetProperty("name", out var nv) && nv.ValueKind == System.Text.Json.JsonValueKind.String ? nv.GetString() : null);
+                    }
+                    catch (Exception) { }
+                    if (parked is { } pk)
+                    {
+                        k.Agents.Close(wr.Id);
+                        return await Steps(pk.Nm, pk.Left, pk.All.Length - pk.Left.Length, g, c, pk.All);
+                    }
+                    k.Agents.Close(wr.Id, "failed");
+                }
+                if (k.Agents.LatestOpen() is { } ar) return await Deep($"Продовж агентську задачу: {ar.Goal}. Наступний крок: {ar.NextStep ?? "—"}. {(ar.LastError != null ? $"Остання помилка: {ar.LastError}." : "")} Дій інструментами браузера й перевіряй важливі кроки через verify.", g, c);
                 if (await HandsService.Playing() is { Playing: false, Title.Length: > 0 }) return await Act("media.pause", new { play = true }, "Resume playback", text, x => HandsService.Media(true, x), g, undo: () => HandsService.Media(false), c: c);
                 return Say("Nothing was left unfinished.", "Kuch bhi adhura nahi hai.", "कुछ भी अधूरा नहीं है।");
             case "scroll": return await Scroll(i, text, g, c);

@@ -86,6 +86,7 @@ public static class Router
     static readonly (string Name, Regex Rx)[] Rules = Daily.First.Concat(new (string, string)[]
     {
         ("settings.open", @"^(open |show |go to )?(your |itachi('s)? |the )?(settings|preferences|options|control cent(er|re))( kholo| khol do)?[.!]*$|^(सेटिंग्स?|सेटिंग) (खोलो|खोल दो)[.!]*$"),
+        ("settings.page", @"^(відкрий|open|show)( мені)? (налаштування|settings) (?<page>[\w' --]+?)( і (натисни|натискай|увімкни|вимкни|toggle|turn on|turn off) (?<item>.+))?[.!]*$|^(open|show) (?<page>display|sound|network|bluetooth|apps|privacy|personalization|accessibility|gaming|notifications|storage) settings[.!]*$"),
         ("stop", @"^(stop[.,]? stop.{0,12}|stop talking|stop|stop it|stop everything|abort|freeze|ruko|ruk jao|ruk ja|bas|bas karo|रुको|रुक जाओ|बस|बस करो)[.!]*$"),
         ("resume", @"^(resume|you can continue|start working again|phir se shuru karo)[.!]*$"),
         ("undo", @"^(undo|undo that|put it back|wapas karo|वापस करो)[.!]*$"),
@@ -125,6 +126,7 @@ public static class Router
         ("decision.simulate", @"^(що буде якщо|що станеться якщо|what happens if|simulate)\b[^.?!]*$"),
         ("autonomy.cat", @"^(категорі\w+|category)\s+(?<cat>[\w' -]+?)\s+(?<level>самостійно|автономно|питай|спитай|ask|ніколи|never|auto)\b[^.?!]*$"),
         ("problems.forecast", @"\b(прогноз\w* проблем\w*|чи є проблем\w*|проблем\w* насува\w*|майбутні проблем\w*|disk forecast)\b"),
+        ("overnight.browse", @"(вночі|уночі|на ніч|overnight)[.?!]*\s*(обійди|обійти|перевір|зібрати|browse)[^.?!]*(?<product>ps5|playstation 5|плейстейшн[^.?!]*)?|^(відклади на ніч|нічний обхід магазинів|overnight (shop|browse|price) (run|sweep)?)[: ]*(?<product>.+)?[.!]*$"),
         ("overnight.enqueue", @"^(відклади на ніч|досліди вночі|нічне дослідження|overnight research)\s*:?\s*(?<topic>.+)$"),
         ("overnight.list", @"^(нічні завдання|night tasks|overnight jobs)\b[^.?!]*$|^(що в нічних|нічні)\b[^.?!]*$"),
         ("overnight.toggle", @"^(нічний режим)\s+(увімкни|включи|on)\b|^(увімкни|включи)\s+нічний режим\b|^(нічний режим)\s+(вимкни|відключи|off)\b|^(вимкни|відключи)\s+нічний режим\b"),

@@ -62,6 +62,30 @@ public sealed class Shops(Db db, EventLog events, IClock clock)
         return o;
     }
 
+    static readonly (string Store, string Template)[] SearchTemplates =
+    [
+        ("Rozetka", "https://rozetka.com.ua/search/?text={q}"),
+        ("MOYO", "https://www.moyo.ua/search/?q={q}"),
+        ("Eldorado", "https://eldorado.ua/search/?q={q}"),
+        ("Citrus", "https://citrus.ua/search/?q={q}"),
+        ("Telemart", "https://telemart.ua/search/?q={q}"),
+        ("KTC", "https://ktc.ua/search/?q={q}"),
+        ("Click", "https://click.ua/search/?q={q}"),
+        ("Hotline", "https://hotline.ua/sr/?q={q}"),
+    ];
+
+    /// <summary>The search page of a known shop for a product. Unknown shops fall back to a web search, which is honest about being a starting point.</summary>
+    public static string SearchUrl(string store, string product)
+    {
+        var q = Uri.EscapeDataString(product ?? "");
+        var hit = SearchTemplates.FirstOrDefault(x => string.Equals(Memory.Norm(x.Store), Memory.Norm(store ?? ""), StringComparison.Ordinal));
+        return hit.Store != null ? hit.Template.Replace("{q}", q) : "https://www.google.com/search?q=" + Uri.EscapeDataString($"{store} {product}");
+    }
+
+    /// <summary>The browser agent's route through the shops for a product: the first <paramref name="max"/> search pages, best-known shops first.</summary>
+    public static StoreSource[] Route(string product, int max = 5) =>
+        [.. SearchTemplates.Take(Math.Clamp(max, 1, SearchTemplates.Length)).Select(x => new StoreSource(x.Store, SearchUrl(x.Store, product)))];
+
     /// <summary>City-filtered means: recorded for that city, or with no city recorded (nationwide delivery). Offers for other cities are excluded.</summary>
     List<ShopOffer> AllOffers(string? city = null) => city == null
         ? db.Query("SELECT * FROM shop_offers ORDER BY observed_at, created", null, Map)

@@ -173,5 +173,10 @@ static class Schema
         """
         CREATE TABLE overnight_jobs(id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, result TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
         """,
+        """
+        CREATE TABLE agent_runs(id TEXT PRIMARY KEY, goal TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, next_step TEXT, last_error TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE INDEX ix_agent_runs_status ON agent_runs(status, updated);
+        CREATE TABLE file_plans(id TEXT PRIMARY KEY, body TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        """,
     ];
 }

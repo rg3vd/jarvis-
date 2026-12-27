@@ -116,7 +116,7 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
     [System.Text.RegularExpressions.GeneratedRegex(@"<\|?/?tool_(call|response)\|?>.*?(<\|?/?tool_(call|response)\|?>|$)|\bcall:\w+\{[^}]*\}", System.Text.RegularExpressions.RegexOptions.Singleline)] private static partial System.Text.RegularExpressions.Regex Leak();
     static string Cut(string s, int n) => s.Length <= n ? s : s[..n] + " …(shortened)";
 
-    public async Task<Thought> Think(string system, IEnumerable<(string Role, string Text)> talk, IReadOnlyList<Tool> tools, bool deep, bool privateOnly, Action<string>? step, CancellationToken c, int maxSteps = 10, Func<string, bool>? taints = null, bool must = false)
+    public async Task<Thought> Think(string system, IEnumerable<(string Role, string Text)> talk, IReadOnlyList<Tool> tools, bool deep, bool privateOnly, Action<string>? step, CancellationToken c, int maxSteps = 10, Func<string, bool>? taints = null, bool must = false, Action<string, string>? done = null)
     {
         var w = Stopwatch.StartNew(); Exception? last = null;
         foreach (var m in Order(privateOnly))
@@ -151,6 +151,7 @@ public sealed partial class Cortex(IEnumerable<IMind> minds, Settings settings, 
                             catch (JsonException) { result = "The arguments were not valid JSON."; }
                             catch (Exception e) { result = "Failed: " + e.Message; }
                             if (taints?.Invoke(name) == true) tainted = true;
+                            done?.Invoke(name, result);
                         }
                         msgs.Add(new JsonObject { ["role"] = "tool", ["tool_call_id"] = call.Str("id") ?? "", ["content"] = Cut(result, 7000) });
                     }
