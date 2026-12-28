@@ -86,6 +86,9 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         At(45); Arc(0, 0, 206, 1.1f, 0, 1, c.Al(.45f)); Arc(0, 0, 206, 3.2f, 0, min, pale.Al(.85f), .15f); Arc(0, 0, 198, 5, 0, 1, c.Al(.50f), 0, ticks: 60);
         At(45, hr * MathF.Tau); Line(0, -222, 0, -246, 4, Edge(Tone.Ice), .5f); At(45, min * MathF.Tau); Line(0, -196, 0, -212, 3, Edge(Tone.Ice), .5f);
         At(20, turn * .5f); for (int i = 0; i < 3; i++) Arc(0, 0, 176, 2.4f, i / 3f + .03f, .17f, c.Al(.9f), .35f); At(10, -turn * .35f); Arc(0, 0, 162, 1, 0, 1, c.Al(.35f)); Arc(0, 0, 162, 4, .05f, .12f, pale.Al(.85f), .25f); Arc(0, 0, 162, 4, .55f, .12f, pale.Al(.85f), .25f);
+        // The reactor dial: a second tier of arcs running against the first, and a graduated ring just inside the corner marks.
+        At(20, -turn * .8f); for (int i = 0; i < 3; i++) Arc(0, 0, 148, 1.6f, i / 3f + .18f, .12f, pale.Al(.75f), .30f);
+        At(70, turn * .22f); Arc(0, 0, 262, 1.4f, 0, 1, c.Al(.35f), .10f, ticks: 72);
         At(70); foreach (var a in new[] { 0f, .25f, .5f, .75f }) { float sn = MathF.Sin(a * MathF.Tau), cs = -MathF.Cos(a * MathF.Tau); Line(sn * 246, cs * 246, sn * 286, cs * 286, 1.4f, c.Al(.85f), .1f); Dot(sn * 292, cs * 292, 2.6f, pale, 0); }
         At(90); foreach (var (sx, sy) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1) }) { Line(sx * 214, sy * 252, sx * 252, sy * 252, 2.2f, pale.Al(.9f), .2f); Line(sx * 252, sy * 252, sx * 252, sy * 214, 2.2f, pale.Al(.9f), .2f); }
         E.World = Matrix4x4.Identity; E.Alpha = 1;
