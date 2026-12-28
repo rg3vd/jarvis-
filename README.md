@@ -4,13 +4,13 @@
 
 **A personal AI assistant for Windows that you talk to or type to**
 
-[![Release](https://img.shields.io/github/v/release/techgptoffical/ITACHI)](https://github.com/techgptoffical/ITACHI/releases/latest)
-[![Build](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml/badge.svg)](https://github.com/techgptoffical/ITACHI/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/rg3vd/jarvis-)](https://github.com/rg3vd/jarvis-/releases/latest)
+[![Build](https://github.com/rg3vd/jarvis-/actions/workflows/build.yml/badge.svg)](https://github.com/rg3vd/jarvis-/actions/workflows/build.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-### [Download the installer](https://github.com/techgptoffical/ITACHI/releases/latest)
+### [Download the installer](https://github.com/rg3vd/jarvis-/releases/latest)
 
 ![The ITACHI cockpit, with demo data](docs/images/cockpit.jpg)
 
@@ -39,7 +39,7 @@ It is free and open source. You bring your own AI: an online service with your o
 
 ## Install
 
-1. Download `ITACHI-Setup-0.9.0.exe` from the [latest release](https://github.com/techgptoffical/ITACHI/releases/latest) and run it. It needs 64-bit Windows 11, or Windows 10 version 2004 or newer, about 300 MB, and no administrator rights.
+1. Download `ITACHI-Setup-0.9.0.exe` from the [latest release](https://github.com/rg3vd/jarvis-/releases/latest) and run it. It needs 64-bit Windows 11, or Windows 10 version 2004 or newer, about 300 MB, and no administrator rights.
 2. Windows may say **"Windows protected your PC"**, because the installer isn't signed with a paid certificate. Compare the file's SHA-256 with the one in `SHA256.txt` on the same page, then choose *More info*, *Run anyway*. If they differ, don't run it.
 
    ```powershell
@@ -90,7 +90,7 @@ Your memory, tasks and keys stay on your PC, in `%LOCALAPPDATA%\Itachi`. What yo
 You need Windows 10 or 11, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Git for Windows](https://git-scm.com/download/win). In Git Bash:
 
 ```bash
-git clone https://github.com/techgptoffical/ITACHI.git
+git clone https://github.com/rg3vd/jarvis-.git
 cd ITACHI
 bash scripts/get-models.sh small   # three small voice models, about 20 MB
 ./run.sh                           # builds and starts ITACHI
@@ -120,4 +120,3 @@ Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](C
 ## Licence
 
 The code is under the [MIT licence](LICENSE). Other people's work inside it is listed in [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). The name and the eye design refer to an existing character and are **not** covered by the MIT licence; read [NOTICE.md](NOTICE.md) before you reuse them. An original eye design, which the MIT licence does cover, can be chosen in Settings under Behaviour.
-"# HJNM" 
