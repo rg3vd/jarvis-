@@ -96,6 +96,14 @@ public sealed class Oculus(Engine e)
         {
             var m = Matrix4x4.CreateRotationX((1 - gb) * 2) * Matrix4x4.CreateTranslation(0, 0, (1 - gb) * 500); float o = open * 12; Ring(101 + o, thin * .8f, 0, 1, tone.Al(.50f * gb), 0, 2, m); Ring(105.5f + o, 4.5f, .06f + drift, .30f, pale.Al(.65f * gb), 0, 2, m, 0, 120); Ring(105.5f + o, 3, .62f + drift, .045f, pale.Al(.95f * gb), .35f, 2, m); Ring(105.5f + o, 3, .68f + drift, .015f, pale.Al(.95f * gb), .35f, 2, m); Ring(109.5f + o, 1.6f, .20f + drift, .18f, Vector4.Lerp(new(.62f, .42f, 1f, 1f), Tone.Crimson, flood).Al(.55f * gb), .5f, 2, m);
         }
+        // The reactor cage: two hairlines and a graduated ring of ticks that circle the whole assembly, counter-rotating, only
+        // while something is really happening. They ride outside every other part, so the eye reads as a running machine.
+        if (!small && gb > 0)
+        {
+            Ring(127, thin, (_turn * .030f) % 1, 1, tone.Al(.40f * gb), .20f, 3, I, 0, 72);
+            Ring(127, thin * 1.5f, (-_run * .09f) % 1, .16f, pale.Al(.62f * gb), .45f, 3, I, .6f);
+            Ring(133, 1.6f, (-_run * .05f) % 1, .10f, tone.Al(.52f * gb), .35f, 3, I);
+        }
         if (_work.V > .01f) { Ring(101 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(101 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
         if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(112 + 130 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
         // Light leaves the eye in a streak when a mark lands and when the wheel locks.

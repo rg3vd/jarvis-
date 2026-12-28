@@ -32,7 +32,7 @@ public sealed unsafe class Engine : IDisposable
     readonly Mesh _quad; readonly Dictionary<string, Mesh> _mesh = []; Fx _last = (Fx)(-1);
     /// <summary>ITACHI's own eye, in gold, in place of the Sharingan in red.</summary>
     public bool Original;
-    public float Time, Crimson, Sweep = 9, Bloom = 1f; public readonly float[] Levels = new float[96]; public Matrix4x4 World = Matrix4x4.Identity; public float Alpha = 1;
+    public float Time, Crimson, Sweep = 9, Bloom = 1.12f; public readonly float[] Levels = new float[96]; public Matrix4x4 World = Matrix4x4.Identity; public float Alpha = 1;
 
     public Engine(int w, int h)
     {
@@ -51,7 +51,9 @@ public sealed unsafe class Engine : IDisposable
         _hdr = Tex(w, h, Format.R16G16B16A16_Float, 1, BindFlags.RenderTarget | BindFlags.ShaderResource); _hdrv = D.CreateRenderTargetView(_hdr); _hdrs = D.CreateShaderResourceView(_hdr);
         _mip = [.. Enumerable.Range(1, 5).Select(i => { var t = Tex(w >> i, h >> i, Format.R11G11B10_Float, 1, BindFlags.RenderTarget | BindFlags.ShaderResource); return (t, D.CreateRenderTargetView(t), D.CreateShaderResourceView(t), w >> i, h >> i); })];
         using var dev = D.QueryInterface<IDXGIDevice>(); using var ad = dev.GetAdapter(); using var f = ad.GetParent<IDXGIFactory2>();
-        Chain = f.CreateSwapChainForComposition(D, new SwapChainDescription1 { Width = (uint)w, Height = (uint)h, Format = Format.B8G8R8A8_UNorm, SampleDescription = new(1, 0), BufferUsage = Usage.RenderTargetOutput, BufferCount = 2, SwapEffect = SwapEffect.FlipSequential, AlphaMode = Vortice.DXGI.AlphaMode.Premultiplied, Scaling = Scaling.Stretch });
+        var desc = new SwapChainDescription1 { Width = (uint)w, Height = (uint)h, SampleDescription = new(1, 0), BufferUsage = Usage.RenderTargetOutput, BufferCount = 2, SwapEffect = SwapEffect.FlipSequential, AlphaMode = Vortice.DXGI.AlphaMode.Premultiplied, Scaling = Scaling.Stretch };
+        desc.Format = Format.B8G8R8A8_UNorm;
+        Chain = f.CreateSwapChainForComposition(D, desc);
         using (var b = Chain.GetBuffer<ID3D11Texture2D>(0)) _out = D.CreateRenderTargetView(b);
         _quad = Upload([new(new(0, 0, 0), -Vector3.UnitZ, new(0, 0)), new(new(1, 0, 0), -Vector3.UnitZ, new(1, 0)), new(new(0, 1, 0), -Vector3.UnitZ, new(0, 1)), new(new(0, 1, 0), -Vector3.UnitZ, new(0, 1)), new(new(1, 0, 0), -Vector3.UnitZ, new(1, 0)), new(new(1, 1, 0), -Vector3.UnitZ, new(1, 1))]);
     }
