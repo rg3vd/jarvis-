@@ -2,121 +2,121 @@
 
 # ITACHI
 
-**A personal AI assistant for Windows that you talk to or type to**
+**Персональний ШІ-асистент для Windows, з яким можна говорити або переписуватися**
 
-[![Release](https://img.shields.io/github/v/release/rg3vd/jarvis-)](https://github.com/rg3vd/jarvis-/releases/latest)
-[![Build](https://github.com/rg3vd/jarvis-/actions/workflows/build.yml/badge.svg)](https://github.com/rg3vd/jarvis-/actions/workflows/build.yml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+[![Реліз](https://img.shields.io/github/v/release/rg3vd/jarvis-)](https://github.com/rg3vd/jarvis-/releases/latest)
+[![Збірка](https://img.shields.io/github/actions/workflow/status/rg3vd/jarvis-/build.yml)](https://github.com/rg3vd/jarvis-/actions/workflows/build.yml)
+[![Ліцензія: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![Windows 10 і 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-### [Download the installer](https://github.com/rg3vd/jarvis-/releases/latest)
+### [Завантажити інсталятор](https://github.com/rg3vd/jarvis-/releases/latest)
 
-![The ITACHI cockpit, with demo data](docs/images/cockpit.jpg)
+![Інтерфейс ITACHI з демонстраційними даними](docs/images/cockpit.jpg)
 
 </div>
 
-ITACHI plans your day, remembers what you tell it, explains things with pictures, finds and opens files and apps, can press buttons for you, and shows it all in a glass cockpit over your desktop.
+ITACHI планує ваш день, запам'ятовує те, що ви йому кажете, пояснює речі за допомогою зображень, знаходить і відкриває файли та програми, може натискати кнопки замість вас і показує все це у скляній панелі поверх робочого столу.
 
-**Contents:** [What it does](#what-it-does) · [Install](#install) · [Give it an AI](#give-it-an-ai) · [Use it](#use-it) · [Privacy](#privacy) · [Build it yourself](#build-it-yourself) · [Known limits](#known-limits) · [Contributing](#contributing) · [Licence](#licence)
+**Зміст:** [Що він уміє](#що-він-уміє) · [Встановлення](#встановлення) · [Підключення ШІ](#підключення-ші) · [Використання](#використання) · [Конфіденційність](#конфіденційність) · [Самостійна збірка](#самостійна-збірка) · [Відомі обмеження](#відомі-обмеження) · [Участь у розробці](#участь-у-розробці) · [Ліцензія](#ліцензія)
 
-It is free and open source. You bring your own AI: an online service with your own key, or a model that runs on your graphics card.
+Він безкоштовний та з відкритим вихідним кодом. Ви самі підключаєте ШІ: онлайн-сервіс із власним ключем або модель, яка працює на вашій відеокарті.
 
-> This is an early version made by one person with the help of AI. Expect rough edges.
+> Це рання версія, створена однією людиною за допомогою ШІ. Можливі шорсткості.
 
-## What it does
+## Що він уміє
 
-- **Talk or type** in English, Hindi or Hinglish. It can answer to its name, or stay silent until you press a key.
-- **Plans your day** around deadlines, and reminds you.
-- **Researches and explains** with sources, pictures and a guided tour.
-- **Works your PC**: opens apps and files, controls media, and presses buttons in other windows when you ask.
-- **Asks first** before anything that can't be undone, keeps a record of every action, and has an emergency stop.
-- **Your choice of AI**: Gemini, ChatGPT, Claude, OpenRouter, Groq, any server that speaks the OpenAI format, or a model on your own graphics card.
+- **Говоріть або пишіть** англійською, гінді чи гінгліш. Він може відгукуватися на своє ім'я або мовчати, доки ви не натиснете клавішу.
+- **Планує ваш день** з урахуванням дедлайнів і нагадує про справи.
+- **Досліджує та пояснює** із джерелами, зображеннями та інтерактивним оглядом.
+- **Керує вашим ПК**: відкриває програми та файли, керує медіа та натискає кнопки в інших вікнах на ваше прохання.
+- **Запитує підтвердження** перед діями, які не можна скасувати, веде журнал усіх дій і має аварійну зупинку.
+- **Ваш вибір ШІ**: Gemini, ChatGPT, Claude, OpenRouter, Groq, будь-який сервер у форматі OpenAI або локальна модель на вашій відеокарті.
 
-| Research with its sources | Deep focus, the original eye |
+| Дослідження з джерелами | Глибокий фокус, оригінальне око |
 |---|---|
-| ![Research window, with demo data](docs/images/research.jpg) | ![Deep focus in gold, with demo data](docs/images/deep-focus.jpg) |
+| ![Вікно дослідження з демонстраційними даними](docs/images/research.jpg) | ![Глибокий фокус у золотому кольорі з демонстраційними даними](docs/images/deep-focus.jpg) |
 
-## Install
+## Встановлення
 
-1. Download `ITACHI-Setup-0.9.0.exe` from the [latest release](https://github.com/rg3vd/jarvis-/releases/latest) and run it. It needs 64-bit Windows 11, or Windows 10 version 2004 or newer, about 300 MB, and no administrator rights.
-2. Windows may say **"Windows protected your PC"**, because the installer isn't signed with a paid certificate. Compare the file's SHA-256 with the one in `SHA256.txt` on the same page, then choose *More info*, *Run anyway*. If they differ, don't run it.
+1. Завантажте `ITACHI-Setup-0.9.0.exe` з [останнього релізу](https://github.com/rg3vd/jarvis-/releases/latest) та запустіть його. Потрібна 64-бітна Windows 11 або Windows 10 версії 2004 чи новішої, близько 300 МБ вільного місця та без прав адміністратора.
+2. Windows може показати **«Windows захистила ваш ПК»**, оскільки інсталятор не підписаний платним сертифікатом. Порівняйте SHA-256 файлу зі значенням у `SHA256.txt` на тій самій сторінці, потім виберіть *Детальніше*, *Усе одно виконати*. Якщо геші відрізняються — не запускайте файл.
 
    ```powershell
    Get-FileHash .\ITACHI-Setup-0.9.0.exe
    ```
-3. ITACHI opens, and its first page asks for an AI key.
+3. ITACHI відкриється, і на першій сторінці попросить ключ ШІ.
 
-   ![The first page of the settings](docs/images/first-steps.jpg)
+   ![Перша сторінка налаштувань](docs/images/first-steps.jpg)
 
-To remove it: Windows Settings, Apps, ITACHI. Your data is kept unless you tick the box.
+Щоб видалити: Налаштування Windows → Програми → ITACHI. Ваші дані збережуться, якщо ви не позначите відповідний прапорець.
 
-## Give it an AI
+## Підключення ШІ
 
-You need one of these. All are set under **Settings, AI**; type `settings` to ITACHI to open it.
+Вам потрібен один із наведених сервісів. Усе налаштовується в розділі **Settings, AI**; введіть `settings` у ITACHI, щоб відкрити його.
 
-| Service | Where to get a key | Cost |
+| Сервіс | Де взяти ключ | Вартість |
 |---|---|---|
-| Google Gemini | https://aistudio.google.com/apikey | has a free tier; also gives ITACHI its natural voice |
-| OpenAI (ChatGPT) | https://platform.openai.com/api-keys | paid by use |
-| Anthropic (Claude) | https://platform.claude.com/settings/keys | paid by use |
-| OpenRouter | https://openrouter.ai/settings/keys | some models are free |
-| Groq | https://console.groq.com/keys | has a free tier |
-| Another address | anything that speaks the OpenAI format, such as Ollama or LM Studio | your own |
+| Google Gemini | https://aistudio.google.com/apikey | є безкоштовний тариф; також дає ITACHI природний голос |
+| OpenAI (ChatGPT) | https://platform.openai.com/api-keys | оплата за використання |
+| Anthropic (Claude) | https://platform.claude.com/settings/keys | оплата за використання |
+| OpenRouter | https://openrouter.ai/settings/keys | деякі моделі безкоштовні |
+| Groq | https://console.groq.com/keys | є безкоштовний тариф |
+| Інша адреса | усе, що підтримує формат OpenAI (наприклад, Ollama або LM Studio) | на ваш вибір |
 
-Paste the key and press Enter. ITACHI checks it, picks a model, and you can choose another one. Keys are encrypted for your Windows account and are sent only to the service they belong to. **Never show a key in a video or a screenshot, and never put one in the source code.**
+Вставте ключ і натисніть Enter. ITACHI перевірить його та вибере модель — ви можете обрати іншу. Ключі шифруються для вашого облікового запису Windows і надсилаються лише до відповідного сервісу. **Ніколи не показуйте ключ на відео чи скріншотах і не додавайте його у вихідний код.**
 
-Without the internet: **Settings, Offline** downloads a voice, speech recognition and an AI model. The last two need an NVIDIA card and the free [Microsoft Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe); that page tells you if yours is missing.
+Без інтернету: **Settings, Offline** завантажує голос, розпізнавання мовлення та модель ШІ. Для останніх двох потрібна відеокарта NVIDIA та безкоштовний [Microsoft Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe); ця сторінка підкаже, якщо його бракує.
 
-## Use it
+## Використання
 
-| Press | To |
+| Клавіші | Дія |
 |---|---|
-| `Ctrl+Alt+V` | talk; press again to stop |
-| `Ctrl+Alt+Space` | type (`Ctrl+Alt+I` if another program uses that) |
-| `Ctrl+Alt+H` | open or close the cockpit |
-| `Ctrl+Alt+X` | dismiss everything and stop speaking |
-| `Ctrl+Alt+Y` / `N` | yes or no when it asks for permission |
-| `Ctrl+Alt+End` | emergency stop, until you type `resume` |
+| `Ctrl+Alt+V` | говорити; натисніть ще раз, щоб зупинити |
+| `Ctrl+Alt+Space` | писати (`Ctrl+Alt+I`, якщо інша програма використовує це поєднання) |
+| `Ctrl+Alt+H` | відкрити або закрити панель |
+| `Ctrl+Alt+X` | закрити все та зупинити озвучення |
+| `Ctrl+Alt+Y` / `N` | так або ні, коли асистент запитує дозвіл |
+| `Ctrl+Alt+End` | аварійна зупинка, поки ви не введете `resume` |
 
-Things to try: "what's my plan today", "add a task: edit the video by Friday", "explain black holes visually", "open Notepad", "find my invoice", "remember that I film on Sundays". English, Hindi and Hinglish work.
+Що можна спробувати: «який мій план на сьогодні», «додай завдання: змонтувати відео до п'ятниці», «поясни чорні діри візуально», «відкрий Блокнот», «знайди мій рахунок», «запам'ятай, що я знімаю по неділях». Працюють англійська, гінді та гінгліш.
 
-## Privacy
+## Конфіденційність
 
-Your memory, tasks and keys stay on your PC, in `%LOCALAPPDATA%\Itachi`. What you ask goes to the AI service you chose. Mail, memory and earlier chats are kept from an online AI unless you allow it. There is no account and no tracking. The full list is in [docs/SECURITY.md](docs/SECURITY.md).
+Ваша пам'ять, завдання та ключі зберігаються на вашому ПК у `%LOCALAPPDATA%\Itachi`. Ваші запити надсилаються до обраного вами ШІ-сервісу. Пошта, пам'ять і попередні чати не передаються онлайн-ШІ без вашого дозволу. Немає акаунтів і відстеження. Повний перелік — у [docs/SECURITY.md](docs/SECURITY.md).
 
-## Build it yourself
+## Самостійна збірка
 
-You need Windows 10 or 11, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Git for Windows](https://git-scm.com/download/win). In Git Bash:
+Потрібні Windows 10 або 11, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) та [Git for Windows](https://git-scm.com/download/win). У Git Bash:
 
 ```bash
 git clone https://github.com/rg3vd/jarvis-.git
 cd ITACHI
-bash scripts/get-models.sh small   # three small voice models, about 20 MB
-./run.sh                           # builds and starts ITACHI
-./test.sh                          # runs the tests
+bash scripts/get-models.sh small   # три невеликі голосові моделі, близько 20 МБ
+./run.sh                           # збирає та запускає ITACHI
+./test.sh                          # запускає тести
 ```
 
-A copy built this way keeps its data in its own `data` folder. To make the installer, in PowerShell 7:
+Копія, зібрана таким чином, зберігає свої дані у власній папці `data`. Щоб створити інсталятор, у PowerShell 7:
 
 ```powershell
 ./scripts/package.ps1
 ```
 
-How it is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Connecting Google, GitHub or a phone: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+Як усе влаштовано: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Підключення Google, GitHub або телефону: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
-## Known limits
+## Відомі обмеження
 
-- Developed and tested on one Windows 11 PC. Windows 10 is supported by the code but has not been tested on a real one yet; reports are welcome.
-- The offline AI and hearing need an NVIDIA card. AMD and Intel cards aren't supported for those.
-- The small and medium offline models are offered but have had no real testing; the large one has.
-- Pressing buttons in other apps works best in ordinary Windows apps and sometimes misses.
-- FFmpeg is needed for cutting silence and making subtitles, and isn't included.
+- Розроблено та протестовано на одному ПК з Windows 11. Windows 10 підтримується кодом, але ще не тестувалася на реальному ПК; відгуки вітаються.
+- Офлайн-ШІ та розпізнавання мовлення потребують відеокарти NVIDIA. Відеокарти AMD та Intel для цього не підтримуються.
+- Мала та середня офлайн-моделі доступні, але не проходили реального тестування; велика — тестувалася.
+- Натискання кнопок в інших програмах найкраще працює у звичайних програмах Windows і іноді може промахуватися.
+- Для вирізання тиші та створення субтитрів потрібен FFmpeg, він не входить до комплекту.
 
-## Contributing
+## Участь у розробці
 
-Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem [privately](.github/SECURITY.md), not in an issue. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Повідомлення про помилки, ідеї та pull request'и вітаються. Почніть із [CONTRIBUTING.md](CONTRIBUTING.md). Про проблеми безпеки повідомляйте [приватно](.github/SECURITY.md), а не в публічному issue. Зміни перелічені в [CHANGELOG.md](CHANGELOG.md).
 
-## Licence
+## Ліцензія
 
-The code is under the [MIT licence](LICENSE). Other people's work inside it is listed in [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). The name and the eye design refer to an existing character and are **not** covered by the MIT licence; read [NOTICE.md](NOTICE.md) before you reuse them. An original eye design, which the MIT licence does cover, can be chosen in Settings under Behaviour.
+Код поширюється за [ліцензією MIT](LICENSE). Роботи інших авторів у складі проєкту перелічені в [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). Назва та дизайн ока відсилають до існуючого персонажа і **не** покриваються ліцензією MIT; прочитайте [NOTICE.md](NOTICE.md) перед їх повторним використанням. Оригінальний дизайн ока, на який поширюється ліцензія MIT, можна обрати в налаштуваннях у розділі Behaviour.
