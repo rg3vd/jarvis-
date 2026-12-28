@@ -44,8 +44,8 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
             var m = s == 1; Vector2[] P(Vector2[] p) => m ? Mirror(p, W0) : p; var move = new Vector2((m ? o : -o) + near.X, near.Y + o * .3f); E.World = Matrix4x4.CreateTranslation(move.X, move.Y, 0);
             E.Put(Fx.Metal, E.Shape(m ? "rim.r" : "rim.l", () => Forge.Rim(P(inn), P(ext), Cut)), Matrix4x4.Identity, Vector4.Lerp(new(.012f, .022f, .040f, 1), new(.044f, .010f, .014f, 1), E.Crimson).Al(q), new(1, .85f, 0, 0), new(1, 0, 0, 0));
             void L(float x0, float y0, float x1, float y1, float th, Vector4 cc, float glow = 0, float dash = 0) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } Line(x0, y0, x1, y1, th, cc.Al(q), glow, Mo.Sat(q * 1.2f), dash, z: -36); }
-            // A lamp is a white core, its colour around it, and the light it throws on the metal.
-            void Lamp(float x0, float y0, float x1, float y1, float th, float spill) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, len = Vector2.Distance(new(x0, y0), new(x1, y1)), r = len * .5f + spill; E.Quad(Fx.Glow, mx - r, my - r, r * 2, r * 2, Accent.Al(.42f * q), z: -35); Line(x0, y0, x1, y1, th + 2.4f, Accent.Al(.95f * q), .7f, z: -36); Line(x0, y0, x1, y1, th * .45f, Vector4.Lerp(Ink, Tone.Ice, .35f).Al(q), .35f, z: -37); }
+            // A lamp is a white core, its colour around it, and the light it throws on the metal. The halo breathes slowly while the cockpit stands.
+            void Lamp(float x0, float y0, float x1, float y1, float th, float spill) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, len = Vector2.Distance(new(x0, y0), new(x1, y1)), r = len * .5f + spill; E.Quad(Fx.Glow, mx - r, my - r, r * 2, r * 2, Accent.Al((.32f + .12f * MathF.Sin(E.Time * 2.3f)) * q), z: -35); Line(x0, y0, x1, y1, th + 2.4f, Accent.Al(.95f * q), .7f, z: -36); Line(x0, y0, x1, y1, th * .45f, Vector4.Lerp(Ink, Tone.Ice, .35f).Al(q), .35f, z: -37); }
             Lamp(28, B - 86, 86, B - 28, 5, 60); L(16, B - 62, 60, B - 18, 2, c.Al(.8f), .3f); Lamp(cx, B - 22, cx - 118, B - 22, 4, 50); Lamp(210, B - 22, 390, B - 22, 3, 30); L(404, B - 22, 440, B - 22, 2.4f, pale, .4f); L(454, B - 22, 470, B - 22, 2.4f, pale, .3f);
             Lamp(110, 16, 270, 16, 2.6f, 26); L(284, 16, 322, 16, 2.4f, pale, .4f); L(7, 110, 7, 170, 2.4f, pale, .5f); L(6, 460, 6, 580, 2.6f, pale, .6f);
             // one hairline follows the inside of the frame, with brighter lengths where it turns
@@ -84,6 +84,8 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.010f, .052f, .205f, 1), new(.150f, .006f, .016f, 1), E.Crimson).Al((Dim ? .16f : .46f) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
         Arc(0, 0, 238, 1.2f, 0, 1, c.Al(.75f), .1f); Arc(0, 0, 231, 9, 0, 1, c.Al(.55f), 0, ticks: 144); Arc(0, 0, 231, 11, 0, 1, pale.Al(.95f), 0, ticks: 12);
         At(45); Arc(0, 0, 206, 1.1f, 0, 1, c.Al(.45f)); Arc(0, 0, 206, 3.2f, 0, min, pale.Al(.85f), .15f); Arc(0, 0, 198, 5, 0, 1, c.Al(.50f), 0, ticks: 60);
+        // The minute ping: a ring on the minute track flashes as each minute turns, widening as it fades.
+        float ping = MathF.Exp(-n.Second * .55f); if (ping > .02f) Arc(0, 0, 206, 1.6f + 3.4f * (1 - ping), 0, 1, Edge(Tone.Ice).Al(.5f * ping), .35f);
         At(45, hr * MathF.Tau); Line(0, -222, 0, -246, 4, Edge(Tone.Ice), .5f); At(45, min * MathF.Tau); Line(0, -196, 0, -212, 3, Edge(Tone.Ice), .5f);
         At(20, turn * .5f); for (int i = 0; i < 3; i++) Arc(0, 0, 176, 2.4f, i / 3f + .03f, .17f, c.Al(.9f), .35f); At(10, -turn * .35f); Arc(0, 0, 162, 1, 0, 1, c.Al(.35f)); Arc(0, 0, 162, 4, .05f, .12f, pale.Al(.85f), .25f); Arc(0, 0, 162, 4, .55f, .12f, pale.Al(.85f), .25f);
         // The reactor dial: a second tier of arcs running against the first, and a graduated ring just inside the corner marks.
