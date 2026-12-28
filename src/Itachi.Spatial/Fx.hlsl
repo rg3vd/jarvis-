@@ -207,7 +207,7 @@ float4 ps_iris(I i) : SV_Target
 float4 ps_shade(I i) : SV_Target { float u = a.x < .5 ? i.t.y : a.x < 1.5 ? 1 - i.t.y : a.x < 2.5 ? i.t.x : 1 - i.t.x; float k = 1 - u; k = k * k * (3 - 2 * k) * col.a; return float4(col.rgb * k, k); }
 
 // The world outside the visor: clear enough to work through in the middle, dark toward the rim, so light reads as light. a: centre, rim
-float4 ps_visor(I i) : SV_Target { float2 p = (i.t * 2 - 1) * float2(1, .96); float d = length(p); float k = lerp(a.x, a.y, smoothstep(.22, 1.12, d)) * col.a; float3 t = col.rgb * (1 - .6 * smoothstep(.3, 1.1, d)); return float4(t * k, k); }
+float4 ps_visor(I i) : SV_Target { float2 p = (i.t * 2 - 1) * float2(1, .96); float d = length(p); float k = lerp(a.x, a.y, smoothstep(.22, 1.12, d)) * col.a; float3 t = col.rgb * (1 - .6 * smoothstep(.3, 1.1, d)); float sv = p.y - (frac(scr.z * .04) * 2 - 1); t += float3(.10, .16, .22) * exp(-sv * sv * 22) * step(.35, d); return float4(t * k, k); }
 
 // A reading in cells of light. a: value, cells, presence     b: w, h
 float4 ps_meter(I i) : SV_Target

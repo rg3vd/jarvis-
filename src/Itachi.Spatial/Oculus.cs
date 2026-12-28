@@ -104,6 +104,20 @@ public sealed class Oculus(Engine e)
             Ring(127, thin * 1.5f, (-_run * .09f) % 1, .16f, pale.Al(.62f * gb), .45f, 3, I, .6f);
             Ring(133, 1.6f, (-_run * .05f) % 1, .10f, tone.Al(.52f * gb), .35f, 3, I);
         }
+        // Reactor sparks: four bright motes circle inside the cage only while the core is really working, each with a fading tail.
+        if (_work.V > .01f && gb > 0 && !small)
+        {
+            float rad = 121 * s;
+            for (int i = 0; i < 4; i++)
+            {
+                float ph = (_run * (.16f + .05f * i) + i * .31f) % 1, an = ph * MathF.Tau;
+                float px = X.V + MathF.Sin(an) * rad, py = Y.V - MathF.Cos(an) * rad, al = _work.V * (.55f + .45f * MathF.Sin(an * 3 + i * 2.1f));
+                e.Quad(Fx.Disc, px - 4 * s, py - 4 * s, 8 * s, 8 * s, pale.Al(.9f * al), new(3.2f * s, .5f, 0, 0), new(8 * s, 0, 0, 0), z: 5);
+                e.Quad(Fx.Glow, px - 20 * s, py - 20 * s, 40 * s, 40 * s, tone.Al(.5f * al), z: 5);
+                float an2 = ((ph - .05f + 1) % 1) * MathF.Tau, qx = X.V + MathF.Sin(an2) * rad, qy = Y.V - MathF.Cos(an2) * rad;
+                e.Quad(Fx.Disc, qx - 3 * s, qy - 3 * s, 6 * s, 6 * s, tone.Al(.35f * al), new(2.4f * s, .5f, 0, 0), new(6 * s, 0, 0, 0), z: 5);
+            }
+        }
         if (_work.V > .01f) { Ring(101 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(101 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
         if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(112 + 130 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
         // Light leaves the eye in a streak when a mark lands and when the wheel locks.
