@@ -25,13 +25,23 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
     void Plate(string key, Vector2[] p, float z = 0) { if (In.V > .02f) E.Put(Fx.Metal, E.Shape("hud." + key, () => Forge.Plate(p, 16, 2.6f)), Matrix4x4.CreateTranslation(0, 0, z), Vector4.Lerp(new(.032f, .058f, .145f, 1), new(.110f, .020f, .030f, 1), E.Crimson).Al(In.V), new(1, .62f, 0, 0)); }
     /// <summary>Both sides of the screen are the same part, mirrored.</summary>
     static Vector2[] Mirror(Vector2[] p, float w) => [.. p.Reverse().Select(q => new Vector2(w - q.X, q.Y))];
+    static readonly DateTime NewMoon = new(2000, 1, 6, 18, 14, 0, DateTimeKind.Utc);
+    /// <summary>The moon from the real date alone: where the synodic month stands and what it is called. No network involved.</summary>
+    static (float Frac, string Name) Moon(DateTime n)
+    {
+        var age = (n.ToUniversalTime() - NewMoon).TotalDays % 29.530588; if (age < 0) age += 29.530588;
+        return ((float)(age / 29.530588), age switch { < 1.85 or >= 27.7 => "Молодик", < 9.2 => "Зростаючий", < 16.6 => "Повня", _ => "Спадний" });
+    }
+    /// <summary>Deep at night, gone by day: the cockpit quiets itself down with the real hour.</summary>
+    static float Night(float h) { float d = MathF.Min(MathF.Abs(h - 2f), MathF.Abs(h - 26f)); return 1 - Math.Clamp((d - 3f) / 4f, 0, 1); }
 
     public bool Dim = true; public Vector2 Lean;
     static readonly (float T, float Z)[] Cut = [(0, 26), (.05f, -14), (.16f, -18), (.20f, -2), (.34f, 2), (.38f, -26), (.62f, -32), (.70f, -8), (1, 4)];
     public void Render()
     {
         if (In.V < .004f) return; float W0 = E.W, q = In.V; W = W0; H = B; E.World = Matrix4x4.Identity; E.Alpha = 1; E.Layer(); var c = Edge(Accent); var pale = Edge(Ink); Age = 9; float cx = W0 / 2;
-        if (Dim) E.Quad(Fx.Visor, 0, 0, W0, E.H, Vector4.Lerp(new(.003f, .014f, .032f, 1), new(.030f, .001f, .005f, 1), E.Crimson).Al(q), new(.58f, .955f, 0, 0));
+        var n0 = DateTime.Now; float night = Night(n0.Hour), netK = Math.Clamp((float)((R.Down + R.Up) / 2.5e6), 0, 1);
+        if (Dim) E.Quad(Fx.Visor, 0, 0, W0, E.H, Vector4.Lerp(new(.003f, .014f, .032f, 1), new(.030f, .001f, .005f, 1), E.Crimson).Al(q * (1 + .30f * night)), new(.58f, .955f, 0, 0));
         else { void Shade(float x, float y, float w, float h, int side) => E.Quad(Fx.Shade, x, y, w, h, Vector4.Lerp(new(.004f, .030f, .080f, 1), new(.070f, .004f, .012f, 1), E.Crimson).Al(.90f * q), new(side, 0, 0, 0)); Shade(0, 0, W0, 70, 0); Shade(0, B - 130, W0, 130, 1); Shade(0, 0, 70, B, 2); Shade(W0 - 70, 0, 70, B, 3); }
 
         // The frame is the nearest thing to you, so it moves most when you look around. It comes in from outside the screen.
@@ -44,8 +54,9 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
             var m = s == 1; Vector2[] P(Vector2[] p) => m ? Mirror(p, W0) : p; var move = new Vector2((m ? o : -o) + near.X, near.Y + o * .3f); E.World = Matrix4x4.CreateTranslation(move.X, move.Y, 0);
             E.Put(Fx.Metal, E.Shape(m ? "rim.r" : "rim.l", () => Forge.Rim(P(inn), P(ext), Cut)), Matrix4x4.Identity, Vector4.Lerp(new(.012f, .022f, .040f, 1), new(.044f, .010f, .014f, 1), E.Crimson).Al(q), new(1, .85f, 0, 0), new(1, 0, 0, 0));
             void L(float x0, float y0, float x1, float y1, float th, Vector4 cc, float glow = 0, float dash = 0) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } Line(x0, y0, x1, y1, th, cc.Al(q), glow, Mo.Sat(q * 1.2f), dash, z: -36); }
-            // A lamp is a white core, its colour around it, and the light it throws on the metal. The halo breathes slowly while the cockpit stands.
-            void Lamp(float x0, float y0, float x1, float y1, float th, float spill) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, len = Vector2.Distance(new(x0, y0), new(x1, y1)), r = len * .5f + spill; E.Quad(Fx.Glow, mx - r, my - r, r * 2, r * 2, Accent.Al((.32f + .12f * MathF.Sin(E.Time * 2.3f)) * q), z: -35); Line(x0, y0, x1, y1, th + 2.4f, Accent.Al(.95f * q), .7f, z: -36); Line(x0, y0, x1, y1, th * .45f, Vector4.Lerp(Ink, Tone.Ice, .35f).Al(q), .35f, z: -37); }
+            // A lamp is a white core, its colour around it, and the light it throws on the metal. The halo breathes in the rhythm of the
+            // real network: quiet when the line is quiet, quick and bright when traffic actually runs. At night everything sits lower.
+            void Lamp(float x0, float y0, float x1, float y1, float th, float spill) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, len = Vector2.Distance(new(x0, y0), new(x1, y1)), r = len * .5f + spill; E.Quad(Fx.Glow, mx - r, my - r, r * 2, r * 2, Accent.Al((.30f + .14f * MathF.Sin(E.Time * (2.2f + 2.5f * netK)) + .18f * netK) * q * (1 - .28f * night)), z: -35); Line(x0, y0, x1, y1, th + 2.4f, Accent.Al(.95f * q), .7f, z: -36); Line(x0, y0, x1, y1, th * .45f, Vector4.Lerp(Ink, Tone.Ice, .35f).Al(q * (1 - .28f * night)), .35f, z: -37); }
             Lamp(28, B - 86, 86, B - 28, 5, 60); L(16, B - 62, 60, B - 18, 2, c.Al(.8f), .3f); Lamp(cx, B - 22, cx - 118, B - 22, 4, 50); Lamp(210, B - 22, 390, B - 22, 3, 30); L(404, B - 22, 440, B - 22, 2.4f, pale, .4f); L(454, B - 22, 470, B - 22, 2.4f, pale, .3f);
             Lamp(110, 16, 270, 16, 2.6f, 26); L(284, 16, 322, 16, 2.4f, pale, .4f); L(7, 110, 7, 170, 2.4f, pale, .5f); L(6, 460, 6, 580, 2.6f, pale, .6f);
             // one hairline follows the inside of the frame, with brighter lengths where it turns
@@ -67,25 +78,33 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         var uk = CultureInfo.GetCultureInfo("uk-UA"); var n = DateTime.Now; Text(n.ToString("HH:mm", uk), Role.Numeral, 42, cx - 150, 34, 300, Tone.Ice, center: true, lines: 1, hot: 0); Text(n.ToString("dddd, d MMMM", uk), Role.Label, 16, cx - 150, 88, 300, Ink, center: true, lines: 1, hot: 0); E.Alpha = 1; E.World = Matrix4x4.Identity;
     }
 
-    /// <summary>Small true facts beside the clock: whether the core answers, whether the microphone is open, and the battery.</summary>
+    /// <summary>Small true facts beside the clock: whether the core answers, whether the microphone is open, the battery — and the moon, worked out from the date alone.</summary>
     void Corners(float q)
     {
         E.Layer(); E.Alpha = q; float y = 38; E.World = Matrix4x4.CreateTranslation(-Lean.X * 6, -Lean.Y * 4, 0); void Tag(float x, string icon, string s, Vector4 c, bool right) { var b = T.Set(s, Role.Label, 14.5f, 260, 1); float w = b.W + 46, x0 = right ? x - w : x; E.Quad(Fx.Glass, x0, y, w, 30, Tone.Ice, new(1, right ? 1 : 0, Dense, 9), new(w, 30, 1, 0)); Text(icon, Role.Icon, 15, x0 + 12, y + 7, 30, c, lines: 1, hot: 0, z: -2); Text(s, Role.Label, 14.5f, x0 + 34, y + 5, 260, Tone.Ice, lines: 1, hot: 0, z: -2); }
         Tag(262, "\uE720", Mic ? "Мікрофон увімкнено" : VoiceState, Mic ? Tone.Good : Ink, false); if (R.Battery >= 0) Tag(E.W - 262, R.Charging ? "\uE83E" : "\uE83F", $"Батарея {R.Battery}%", R.Battery < 20 && !R.Charging ? Tone.Amber : Ink, true);
-        else Tag(E.W - 262, Online ? "\uE701" : "\uEB55", Online ? "Ядро підключено" : "Ядро не запущено", Online ? Ink : Tone.Amber, true); E.Alpha = 1;
+        else Tag(E.W - 262, Online ? "\uE701" : "\uEB55", Online ? "Ядро підключено" : "Ядро не запущено", Online ? Ink : Tone.Amber, true);
+        // The moon: a dial of the real synodic month, its arc brightening as the disc fills, with its own name. No network involved.
+        var now = DateTime.Now; var (mf, mn) = Moon(now); var mb = T.Set(mn, Role.Label, 13.5f, 160, 1); float mw = mb.W + 52, mx = 262 - mw - 14;
+        E.Quad(Fx.Glass, mx, y, mw, 30, Tone.Ice, new(1, 1, Dense, 9), new(mw, 30, 1, 0));
+        Arc(mx + 23, y + 15, 9.5f, 1.4f, 0, 1, Tone.Faint.Al(.30f), 0); Arc(mx + 23, y + 15, 9.5f, 2.2f, 0, mf, Ink.Al(.35f + .65f * (1 - MathF.Cos(mf * MathF.Tau)) / 2), .3f);
+        Dot(mx + 23 + MathF.Sin(mf * MathF.Tau) * 9.5f, y + 15 - MathF.Cos(mf * MathF.Tau) * 9.5f, 1.6f, Tone.Ice, .3f);
+        Text(mn, Role.Label, 13.5f, mx + 42, y + 5, 160, Tone.Ice, lines: 1, hot: 0, z: -2); E.Alpha = 1;
     }
 
     /// <summary>The dial round the eye. Its outer scale is the twelve hours and its inner one the sixty minutes, so it tells the real time.</summary>
     public static float Size(float r) => Math.Min(r / 120, 1.34f);
     public void Dial(float x, float y, float r, float gx, float gy, float turn)
     {
-        if (In.V < .01f) return; float q = Mo.Out(In.V), s = Size(r); var c = Edge(Accent); var pale = Edge(Ink); E.Layer(); E.Alpha = In.V; var lean = Matrix4x4.CreateRotationY(-gx * .55f) * Matrix4x4.CreateRotationX(gy * .55f);
+        if (In.V < .01f) return; float q = Mo.Out(In.V), s = Size(r); var c = Edge(Accent); var pale = Edge(Ink); E.Layer(); E.Alpha = In.V; var lean = Matrix4x4.CreateRotationY(-gx * .55f) * Matrix4x4.CreateRotationX(gy * .55f); float night = Night(DateTime.Now.Hour);
         void At(float z, float spin = 0) => E.World = Matrix4x4.CreateRotationZ(spin) * Matrix4x4.CreateScale(s * (1 + (1 - q) * .5f)) * Matrix4x4.CreateTranslation(0, 0, z * s) * lean * Matrix4x4.CreateTranslation(x, y, 0); var n = DateTime.Now; float min = (n.Minute + n.Second / 60f) / 60, hr = (n.Hour % 12 + min) / 12;
-        At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.010f, .052f, .205f, 1), new(.150f, .006f, .016f, 1), E.Crimson).Al((Dim ? .16f : .46f) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
+        At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.010f, .052f, .205f, 1), new(.150f, .006f, .016f, 1), E.Crimson).Al((Dim ? .16f : .46f) * (1 - .30f * night) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
         Arc(0, 0, 238, 1.2f, 0, 1, c.Al(.75f), .1f); Arc(0, 0, 231, 9, 0, 1, c.Al(.55f), 0, ticks: 144); Arc(0, 0, 231, 11, 0, 1, pale.Al(.95f), 0, ticks: 12);
         At(45); Arc(0, 0, 206, 1.1f, 0, 1, c.Al(.45f)); Arc(0, 0, 206, 3.2f, 0, min, pale.Al(.85f), .15f); Arc(0, 0, 198, 5, 0, 1, c.Al(.50f), 0, ticks: 60);
         // The minute ping: a ring on the minute track flashes as each minute turns, widening as it fades.
         float ping = MathF.Exp(-n.Second * .55f); if (ping > .02f) Arc(0, 0, 206, 1.6f + 3.4f * (1 - ping), 0, 1, Edge(Tone.Ice).Al(.5f * ping), .35f);
+        // The second hand: thin, steady while the dial is awake, with a small counterweight behind the centre.
+        At(45, (n.Second + n.Millisecond / 1000f) / 60f * MathF.Tau); Line(0, 26, 0, -230, 1.3f, Edge(Tone.Ice).Al(.8f), .25f); Dot(0, -232, 1.7f, Edge(Tone.Ice), .25f);
         At(45, hr * MathF.Tau); Line(0, -222, 0, -246, 4, Edge(Tone.Ice), .5f); At(45, min * MathF.Tau); Line(0, -196, 0, -212, 3, Edge(Tone.Ice), .5f);
         At(20, turn * .5f); for (int i = 0; i < 3; i++) Arc(0, 0, 176, 2.4f, i / 3f + .03f, .17f, c.Al(.9f), .35f); At(10, -turn * .35f); Arc(0, 0, 162, 1, 0, 1, c.Al(.35f)); Arc(0, 0, 162, 4, .05f, .12f, pale.Al(.85f), .25f); Arc(0, 0, 162, 4, .55f, .12f, pale.Al(.85f), .25f);
         // The reactor dial: a second tier of arcs running against the first, and a graduated ring just inside the corner marks.
