@@ -5,7 +5,7 @@ cbuffer O : register(b1) { row_major float4x4 world; float4 col, a, b, c; };
 cbuffer H : register(b2) { float4 hist[24]; };                                          // the last 96 real sound levels, newest first
 Texture2D tex : register(t0); Texture2D tex2 : register(t1); SamplerState lin : register(s0);
 static const float PI = 3.14159265, TAU = 6.2831853;
-static const float3 ICE = float3(.93, .97, 1), CYAN = float3(.10, .78, 1), VIOLET = float3(.45, .30, 1), CRIM = float3(1, .13, .15), GOLD = float3(1, .64, .15), NAVY = float3(.006, .045, .115);
+static const float3 ICE = float3(.93, .97, 1), CYAN = float3(.06, .86, 1), VIOLET = float3(.45, .30, 1), CRIM = float3(1, .13, .15), GOLD = float3(1, .64, .15), NAVY = float3(.006, .045, .115);
 
 struct V { float3 p : POSITION; float3 n : NORMAL; float2 t : TEXCOORD; };
 struct I { float4 h : SV_Position; float3 w : W; float3 n : N; float2 t : T; };
@@ -60,6 +60,7 @@ float4 ps_glass(I i) : SV_Target
     if (b.y > 100) { float2 c2 = abs(frac(p / 9) - .5); o.rgb += li * smoothstep(.40, .50, min(c2.x, c2.y)) * .030 * lerp(1, .25, g.y); o.rgb += accent() * exp(-g.y * 6) * .050; }   // a fine grid of points, strongest where the light enters
     float sheen = smoothstep(.30, 0, abs(g.x * .75 + g.y * .5 - .34 - mood.y * .05)) * .035; o.rgb += li * sheen * thin;
     o.rgb += accent() * (smoothstep(34, 0, front) * .45 + smoothstep(2.5, 0, front) * 1.6) * b.w * step(0, front);         // the advancing edge is hot, then cools
+    float sw = p.y - frac(scr.z * .05) * s.y; o.rgb += li * exp(-sw * sw / ((s.y * .045 + 6) * (s.y * .045 + 6))) * .05 * saturate(s.y / 46) * saturate(a.z * 2 - .5);   // a scan of light sweeps each sheet, once every twenty seconds
     return o * in_ * col.a;
 }
 
@@ -170,6 +171,10 @@ float4 ps_iris(I i) : SV_Target
         // at rest: blue fibres on the wall of the bowl, a deep pupil, one point of light far down in it
         k = lerp(lerp(float3(.008, .014, .150), float3(.17, .05, .62), u), float3(.05, .38, .95), fib); k = lerp(k, float3(.62, .92, 1.12), saturate(fib * 1.5 - .62) * (1 - u * .55)); k += float3(.42, .82, 1.15) * exp(-pow((u - .14) / .05, 2)) * .55 * (.5 + fib); k *= (.45 + .75 * dif) * lit * (1 + .55 * a.w);
         k *= lerp(1, .40, ease((r - .62) / .38)); k = lerp(k, float3(.001, .008, .024) + float3(.40, .82, 1.15) * exp(-r * r / (.0016 + .006 * a.w + .02 * b.y)) * a.x * 1.9, smoothstep(a.y + w1, a.y - w1, r)); k += lerp(VIOLET, CYAN, saturate(fib * 1.4)) * exp(-pow((r - a.y) / .018, 2)) * .85 * a.x;
+        // the reactor pulses: a band of charge that keeps travelling up the wall of the bowl, and a fine ring where the iris meets the housing that glitters while it runs
+        float pb = frac(u * 1.5 - scr.z * .10) - .5, gr = (r - .795) / .014;
+        k += accent() * exp(-pb * pb / .004) * .30 * lit * saturate(1.2 - u);
+        k += glow * exp(-gr * gr) * (.30 + .30 * noise(float2(tq * 2.4, scr.z * .40))) * lit * saturate(1 - a.z);
         if (a.z > .001)
         {
             float th = atan2(e.x, -e.y) - col.r, m = c.w; float3 g = lerp(float3(.46, .008, .018), float3(.95, .070, .060), ease((r - .14) / .42)); g *= .80 + .42 * fib; float band = smoothstep(.775 - w1, .775 + w1, r); g = lerp(g, float3(.34, .022, .060) * (.85 + .35 * fib), band * lerp(.62, 1, m));
